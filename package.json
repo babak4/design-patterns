@@ -1,0 +1,20 @@
+{
+  "name": "design-patterns",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Interactive, animated lessons on 12 design patterns",
+  "license": "SEE LICENSE IN LICENSE.md",
+  "scripts": {
+    "start": "python3 -m http.server 5180",
+    "test": "node --test tests/*.test.mjs",
+    "pages": "node tools/pages.mjs",
+    "preview": "node tools/pages.mjs --preview"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "typescript": "5.6.3"
+  }
+}

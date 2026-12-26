@@ -1,0 +1,116 @@
+// Shared engine: languages, home page, player and code panel.
+// To add a language: add it to LANGS, then add its key to every lesson's `code`.
+// To add a pattern: see README.md.
+const LANGS=[{id:'js',name:'JavaScript'},{id:'ts',name:'TypeScript'},{id:'py',name:'Python'}];
+const INK='#15131f',HOT='#ffd60a',EDIT='#ffa3c7',RED=[196,46,24];
+
+const LESSONS={};
+const addLesson=l=>LESSONS[l.id]=l;
+
+// ---------- Drawing helpers, shared by every lesson ----------
+const $=i=>document.getElementById(i);
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const p=(t,start,dur)=>clamp((t-start)/dur);
+const inOut=x=>x<.5?4*x**3:1-((-2*x+2)**3)/2;
+const back=x=>x<=0?0:1+2.7*(x-1)**3+1.7*(x-1)**2;
+const kick=(t,at)=>t<at?0:Math.exp(-5*(t-at))*Math.sin(16*(t-at));
+const lerp=(a,b,k)=>a+(b-a)*k;
+const mix=(a,b,k)=>`rgb(${a.map((v,i)=>Math.round(lerp(v,b[i],k)))})`;
+const lastOf=(list,t)=>list.filter(x=>x[0]<=t).pop();
+const set=(e,at)=>{for(const k in at)e.setAttribute(k,at[k])};
+const el=(tag,at,parent,text)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);set(e,at);if(text!=null)e.textContent=text;parent.append(e);return e};
+const h=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+const put=(e,x,y,s=1,o=1)=>set(e,{transform:`translate(${x} ${y}) scale(${s})`,opacity:s>0?o:0});
+
+// ---------- Language ----------
+let lang='js';
+try{const s=localStorage.getItem('patterns-lang');if(LANGS.some(l=>l.id==s))lang=s}catch{}
+function setLang(id){
+ lang=id;try{localStorage.setItem('patterns-lang',id)}catch{}
+ document.querySelectorAll('.langs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l==id));
+ if(cur){lastCode='';reserve();tips();draw()}
+}
+
+// ---------- Code panel ----------
+// "=== name" starts a file. After § come tags: +x shows the line only when x is on,
+// -x only when x is off, and any other tag is a name that a cue can highlight.
+let lastCode='';
+const codeLines=cue=>cur.code[cue.code][lang].trim().split('\n').map(raw=>{
+ if(raw.startsWith('==='))return{file:raw.slice(4)+'.'+lang};
+ const [text,tagText='']=raw.split('§'),tags=tagText.trim().split(/\s+/),show=cue.show||[];
+ if(tags.some(g=>g[0]=='+'&&!show.includes(g.slice(1))||g[0]=='-'&&show.includes(g.slice(1))||cue.hide?.includes(g)))return null;
+ return{text:(cue.swap||[]).reduce((s,[a,b])=>s.replace(a,b),text.trimEnd()),tags};
+}).filter(Boolean);
+// Reserve room for the longest version, so the page doesn't jump as code comes and goes
+const reserve=()=>{$('code').style.minHeight=Math.max(...cur.cues.map(([,c])=>codeLines(c).reduce((n,l)=>n+(l.file?45:21.6),12)))+'px'};
+function showCode(cue){
+ const key=JSON.stringify([cue,lang]);if(key===lastCode)return;lastCode=key;
+ const on=cue.on||[],edit=cue.edit||[],box=h('div',null,'in');
+ for(const {file,text,tags} of codeLines(cue)){
+  if(file){box.append(h('span',file,'file'));continue}
+  const s=h('span',text);
+  if(edit.some(e=>tags.includes(e)))s.className='edit';else if(on.some(e=>tags.includes(e)))s.className='on';
+  box.append(s);
+ }
+ $('code').replaceChildren(box);
+ $('touch').textContent=cue.touch||'Imports are left out to keep the examples short.';
+ $('touch').className=cue.touch?'edit':'';
+}
+
+// ---------- Player ----------
+let cur=null,t=0,playing=false,prev=0,narrow=false,inLab=false,raf=0;
+const chapEnd=x=>{const c=cur.chapters.find(c=>c[0]>x+.001);return c?c[0]:cur.end};
+const chapAt=x=>cur.chapters.filter(c=>c[0]<=x+.001).pop();
+const atStop=()=>t>=chapEnd(t)-.02;
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+function label(){$('play').textContent=playing?'Pause':atStop()?'Next: '+cur.chapters.find(c=>c[0]>t+.001)[1]:'Play'}
+function paint(S,cue){
+ document.body.style.setProperty('--g',mix(cur.ground,RED,S.bad||0));
+ cur.draw(S);showCode(cue);
+}
+function draw(){
+ if(inLab){paint(cur.lab.frame(0),cur.lab.cue());return}
+ paint(cur.frame(t),lastOf(cur.cues,t)[1]);
+ const c=lastOf(cur.caps,t)[1];if($('cap').textContent!==c)$('cap').textContent=c;
+ $('seek').value=t;marks(chapAt(t)[1]);
+}
+const marks=n=>{for(const b of $('chap').children)b.setAttribute('aria-current',b.textContent===n)};
+function loop(now){
+ const dt=Math.min(.1,Math.max(0,now-prev)/1000);prev=now;
+ if(inLab){paint(cur.lab.frame(dt),cur.lab.cue());$('cap').textContent=cur.lab.say()}
+ else{if(!playing)return;const e=chapEnd(t)-.01,was=t,q=cur.quiz;t=Math.min(e,t+dt);if(t>=e){playing=false;if(chapEnd(t)==cur.end)win(cur.id,'finish')}
+  if(q&&was<q.at&&t>=q.at&&!has(cur.id,'predict')){t=q.at;playing=false;draw();ask(q);return}
+  draw();label()}
+ raf=requestAnimationFrame(loop);
+}
+function run(){cancelAnimationFrame(raf);prev=performance.now();raf=requestAnimationFrame(loop)}
+function mode(lab){inLab=lab;asking=false;$('ask').hidden=true;$('cap').hidden=false;$('lab').hidden=!lab;document.querySelector('.bar').hidden=lab}
+function go(x,play){
+ if(x>=cur.end){mode(true);playing=false;$('lab').replaceChildren();cur.lab.init($('lab'));marks('Try it');run();return}
+ mode(false);t=x;playing=play;draw();label();if(play)run();
+}
+const seekTo=x=>go(x,false);
+
+// ---------- Predict the break: the animation stops just before the failure ----------
+let asking=false;
+function ask(q){
+ asking=true;const box=$('ask'),opts=h('div',null,'opts'),line=h('div',null,'line'),say=h('p'),hint=h('button','Give me a hint','quiet'),skip=h('button','Skip','quiet');
+ say.setAttribute('aria-live','polite');
+ document.querySelector('.bar').hidden=true;$('cap').hidden=true;box.hidden=false;
+ const on=()=>go(q.at+.001,true);
+ hint.onclick=()=>{say.textContent=q.hint;hint.remove()};skip.onclick=on;
+ q.options.forEach((o,i)=>{const b=h('button',o);b.onclick=()=>{
+  const ok=i==q.answer,next=h('button','Watch what happens','solid');next.onclick=on;
+  [...opts.children].forEach(x=>x.disabled=true);b.classList.add(ok?'right':'wrong');
+  say.textContent=ok?q.right:q.wrong;line.replaceChildren(say,next);next.focus({preventScroll:true});if(ok)win(cur.id,'predict')};opts.append(b)});
+ line.append(say,hint,skip);const t=h('h2',q.text);t.tabIndex=-1;box.replaceChildren(t,opts,line);t.focus({preventScroll:true});
+}
+
+// Sandbox controls: a labelled row of choices, or of on/off switches
+function choice(box,title,opts,get,pick){
+ const g=h('div',null,'grp'),s=h('div',null,'seg');g.append(h('span',title),s);
+ const sync=()=>[...s.children].forEach((b,i)=>b.setAttribute('aria-pressed',get(i)));
+ opts.forEach((o,i)=>{const b=h('button',o);b.onclick=()=>{pick(i);sync()};s.append(b)});
+ sync();box.append(g);
+}
+
