@@ -7,3 +7,4 @@ const files=['js/catalog.js','js/rules.js',...dir('patterns'),...dir('games')];
 const ctx={structuredClone};
 vm.runInNewContext("const LESSONS={};const addLesson=l=>LESSONS[l.id]=l;"+files.map(read).join('\n')+';this.out={CATALOG,LEVELS,LESSONS,GAMES,best,patchAll,refactorFirst,passed,target,effort,newRun,choices,play}',ctx);
 export const site=ctx.out;
+export const globals=ctx;                        // for stand-ins for page helpers that games call later

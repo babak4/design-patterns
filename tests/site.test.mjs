@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';
-import {root,read,site} from './load.mjs';
+import {root,read,site,globals} from './load.mjs';
 const {CATALOG,LEVELS,LESSONS,GAMES,best,patchAll,refactorFirst,passed,effort,target,newRun,choices,play}=site;
 
 test('the levels list every pattern once',()=>assert.deepEqual([...LEVELS.flatMap(l=>[...l.ids])].sort(),[...CATALOG.map(c=>c.id)].sort()));
@@ -63,9 +63,11 @@ test('strategy game, job 1: the growing shop',()=>{
  assert.deepEqual([...a.requests.map(q=>q.day)],['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday','Next Monday']);
  assert.deepEqual([...g.nodes(a.start)],['Standard','Express']);
  assert.deepEqual([...each(g,a,false)],[5,4,13,12,5,12,6,12]);
- assert.deepEqual([...each(g,a,true)],[5,2,9,7,2,7,2,5]);
- assert.equal(effort(patchAll(g,a)),69);assert.equal(effort(refactorFirst(g,a)),57);assert.equal(effort(best(g,a)),57);assert.equal(target(g,a),65);
- assert.deepEqual([1,2,3,4].map(k=>[effort(refactorAt(g,a,k)),passed(g,a,refactorAt(g,a,k))]),[[57,true],[62,true],[64,true],[77,false]]);
+ assert.deepEqual([...each(g,a,true)],[5,2,9,7,2,9,2,5]);
+ assert.equal(effort(patchAll(g,a)),69);assert.equal(effort(refactorFirst(g,a)),59);assert.equal(effort(best(g,a)),59);assert.equal(target(g,a),67);
+ assert.equal(patchAll(g,a).patches,8);
+ assert.deepEqual([1,2,3,4].map(k=>[effort(refactorAt(g,a,k)),passed(g,a,refactorAt(g,a,k))]),[[59,true],[64,true],[66,true],[79,false]]);
+ assert.equal(a.moral,'Refactoring early cost more at first, and paid off once there were two ladders to keep in step. Leave it until the second ladder is built, and there isn’t enough work left to win it back.');
 });
 test('strategy game, job 2: the village bakery',()=>{
  const g=GAMES.strategy;assert.ok(g,'add games/strategy.js');const [,b]=g.jobs;
@@ -80,8 +82,37 @@ test('strategy game: every trap counts as broken',()=>{
   if(run.i>=j.requests.length)return;
   for(const o of choices(g,j,run).filter(o=>o.broke)){
    const after=play(run,o);assert.equal(after.broke,run.broke+1);assert.ok(!passed(g,j,after));
-   traps.add(`job ${n+1}, request ${run.i+1}, ${run.s.tidy?'Strategy':'patching'}`);
+   traps.add(`job ${n+1}, request ${run.i+1}, ${run.s.tidy?'Strategy':'patching'}: ${effort(after)-effort(run)}`);
   }
  });
- assert.deepEqual([...traps].sort(),['job 1, request 2, Strategy','job 1, request 2, patching','job 1, request 8, patching']);
+ // with the effort each one costs, the fix included
+ assert.deepEqual([...traps].sort(),['job 1, request 2, Strategy: 6','job 1, request 2, patching: 6','job 1, request 8, patching: 12']);
+});
+
+test('every "refactored" mark draws something on the core box',()=>{
+ const drawn=[];Object.assign(globals,{el:(tag,at,parent)=>drawn.push({tag,parent}),HOT:'#ffd60a'});
+ for(const [id,g] of Object.entries(GAMES)){
+  drawn.length=0;const box={};g.mark(box);
+  assert.ok(drawn.length,id);assert.ok(drawn.every(d=>d.tag&&d.parent===box),id);
+ }
+});
+
+// Adds up the line counts a detail quotes, such as "2 rules (3 lines each), a table (4 lines)"
+const quoted=detail=>{
+ let s=detail.replace(/\bOne line\b/g,'1 line').replace(/\bits line\b/g,'its 1 line'),n=0;
+ const rules=+s.match(/each of the (\d+) rules/)?.[1];
+ s=s.replace(/(\d+) lines? (?:in )?each/g,(_,k)=>{n+=rules*k;return ''});
+ for(const [,k] of s.matchAll(/(\d+)[ -]lines?\b/g))n+=+k;
+ return n;
+};
+test('strategy game: the lines quoted in each detail add up to the lines charged',()=>{
+ const g=GAMES.strategy,seen=new Set();
+ for(const j of g.jobs)walk(g,j,run=>{
+  if(run.i>=j.requests.length)return;
+  for(const o of choices(g,j,run).filter(o=>o.refactor||run.s.tidy)){
+   assert.equal(quoted(o.detail),o.lines,o.detail);
+   if(o.refactor){assert.match(o.detail,/1 line where an order uses it/);seen.add('refactor')}else seen.add(o.label);
+  }
+ });
+ assert.ok(seen.has('refactor')&&seen.has('Write an Acme rule'));
 });

@@ -3,11 +3,16 @@
 //  a rule class: 3 lines (class, cost method, closing brace), and 1 more once it also gives an arrival time
 //  the lookup table that chooses a rule, such as { bike: new Bike() }: 1 line per rule, and 2 for its braces.
 //   The lesson only mentions this table under "watch", but leaving it out would flatter the pattern.
-//  Checkout after the refactor: 6 lines, and 3 more for an arrival method
+//  the refactor also changes 5 lines in Checkout, and 1 where an order uses it: new Checkout(rule).
+//   An arrival method adds 3 more to Checkout, so 8 and 1.
+//   The ladder lines the refactor removes aren't counted separately, because they move into the rules.
 //  an arrival time before the refactor: a second ladder, 2 lines a method and 4 around them
 // So a new rule is 3 + 1 lines (4 + 1 with arrivals), and the refactor is 8 + 4n (11 + 5n with arrivals).
 // Re-tests: editing a ladder means checking every method in it. Editing a rule means checking only that rule.
 // With arrivals there are two things to check for each method.
+// Acme is a customer, not a method, so a table keyed by method can't choose its rule: the line that chooses
+// a rule changes too. So Acme costs 6 lines (class 4, table 1, choosing 1) and 3 re-tests: its price, its
+// arrival time, and one ordinary order, to check that it still gets its own rule.
 {
 const names=s=>[...s.methods];
 const each=s=>s.arrivals?2*s.methods.length:s.methods.length;          // everything in Checkout
@@ -33,7 +38,7 @@ addGame('strategy',{
   el('rect',{x:-39,y:11,width:78,height:24,rx:6,fill:HOT},c)},
  intro:'You look after the delivery prices, and the requests keep coming. Patch Checkout as you go, or stop and refactor to Strategy. Every line you change costs 1 effort, and so does everything you have to test again. Take both jobs without breaking anything.',
  refactor:s=>{const n=s.methods.length;return{label:'Refactor to Strategy first',
-  detail:`A class for each of the ${n} rules (${s.arrivals?4:3} lines each), a lookup table to choose one (${n+2} lines), and a Checkout that uses whichever it’s given (${s.arrivals?9:6} lines).`,
+  detail:`A class for each of the ${n} rules (${s.arrivals?4:3} lines each), a lookup table to choose one (${n+2} lines), ${s.arrivals?8:5} lines in Checkout so it uses whichever rule it’s given, and 1 line where an order uses it.`,
   lines:s.arrivals?11+5*n:8+4*n,tests:each(s),set:{tidy:true},
   result:`Each rule now lives on its own, and Checkout names none of them. That was a big change: every rule moved, so everything needs testing again. Now back to the request.`}},
  jobs:[
@@ -47,7 +52,7 @@ addGame('strategy',{
       result:'Every method is free over £50 now. Strategy doesn’t stop a check going in the wrong place. You move it into Standard and test every rule.'}]
    :[{label:'Check the total inside the standard branch',detail:'One line, in the standard branch.',lines:1,tests:s.methods.length,patch:1,
       result:`It works. You edited the shared function, so all ${s.methods.length} methods need testing again.`},
-     {label:'Check the total at the top of the function',detail:'One line, before the first branch.',lines:1,tests:0,broke:1,fix:{lines:1,tests:s.methods.length},patch:1,
+     {label:'Check the total at the top of the function',detail:'One line, before the first branch.',lines:1,tests:0,broke:1,fix:{lines:2,tests:s.methods.length},patch:1,
       result:'Express and bike are free too, and the shop loses money on every big order. You move the check into the standard branch in a hurry, and test every method.'}]},
   {day:'Wednesday',text:'“Show people when each order will arrive.”',hint:'When an order arrives depends on how it’s sent, just like the price.',options:s=>{const n=s.methods.length;return[s.tidy
    ?{label:'Give each rule an arrival time',detail:`One line in each of the ${n} rules, and a 3-line method in Checkout.`,lines:n+3,tests:n,set:{arrivals:true},
@@ -57,8 +62,8 @@ addGame('strategy',{
   {day:'Thursday',text:'“Offer parcel lockers too.”',hint:'Count the places that need to hear about a new method now.',options:add('Lockers','locker')},
   {day:'Friday',text:'“Express should cost £3 more at weekends.”',hint:'A small change. What else shares the code you’d be editing?',options:price('Express','Change the express branch')},
   {day:'Saturday',text:'“Acme, our biggest customer, gets its own price and arrival time.”',hint:'Acme’s terms apply however the parcel is sent. How is that different from free delivery for one method?',options:s=>{const methods=[...s.methods,'Acme'];return[s.tidy
-   ?{label:'Write an Acme rule',detail:'A new class of 4 lines, and 1 line in the lookup table.',lines:5,tests:2,set:{methods},
-     result:'Acme is just one more rule. Nothing that already worked was opened.'}
+   ?{label:'Write an Acme rule',detail:'A new class of 4 lines, 1 line in the lookup table, and 1 line where the rule is chosen.',lines:6,tests:3,set:{methods},
+     result:'Acme is just one more rule, and no existing rule was opened. The line that chooses a rule was, so check that other orders still get theirs.'}
    :{label:'Check for Acme at the top of each ladder',detail:'One line in the price ladder and one in the arrival ladder.',lines:2,tests:2*methods.length,patch:1,set:{methods},
      result:'It works. The top is the right place this time, because Acme’s terms cover every method. Both ladders changed, so everything in them needs testing again.'}]}},
   {day:'Sunday',text:'“The bike courier has put their price up.”',hint:'Which line has to change, and what else shares its function or class?',options:price('Bike','Change the bike branch')},
@@ -70,7 +75,7 @@ addGame('strategy',{
      {label:'Remove the locker price',detail:'Two lines from the price ladder.',lines:2,tests:0,broke:1,fix:{lines:2,tests:left},patch:1,set:{methods},
       result:'The page still shows an arrival time for lockers, a delivery nobody can buy. You go back, take out the other branch and test both ladders.'}]}},
   ],
-  moral:'Strategy cost more at first. It paid off once there were two ladders to keep in step.'},
+  moral:'Refactoring early cost more at first, and paid off once there were two ladders to keep in step. Leave it until the second ladder is built, and there isn’t enough work left to win it back.'},
  {name:'Job 2: the village bakery',brief:'Collect your bread for free, or have it delivered for £3. That’s all the bakery offers.',slack:4,
   start:{methods:['Collect','Deliver'],arrivals:false,tidy:false},
   requests:[
