@@ -23,13 +23,11 @@ Every lesson must show **why the pattern is worth it**: what the code looks like
   - Don't copy in outside text, artwork or code unless its licence allows this use.
 - **Hosting:** GitHub Pages from a public repo called `design-patterns` on Babak's personal account.
 
-## Status
+## Status and next steps
 
-- Observer: complete.
-- Strategy: lesson done. Still needs its quiz and game.
-- The other ten: home page card only.
-- Later: "Name that pattern" once there are four or five lessons, a boss level at the end of each level, and "Fix it" (put code lines in order).
-- Each lesson's design is still to be reviewed with Babak.
+`docs/PLAN.md` holds the status of every step, the proposed design for each pattern and the checklist for calling one done. `docs/PRD.md` holds the requirements. Read both before starting work, and update the plan in the same commit as the work.
+
+Show Babak the design of each pattern and wait for his approval before building it.
 
 ## How the code works
 

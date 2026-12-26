@@ -25,6 +25,7 @@ npm test      # needs Node 22+ and Python 3
 | `js/rules.js` | Game rules, with no page code |
 | `js/game.js`, `js/progress.js`, `js/app.js` | Game screen, stars, page layout |
 | `tools/pages.mjs` | Writes `index.html` and one page per pattern |
+| `docs/` | The product spec (`PRD.md`) and the implementation plan (`PLAN.md`) |
 | `tests/` | Runs every code example in every language, and checks the games can be won and lost as intended |
 
 ## Add a pattern
