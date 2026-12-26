@@ -63,7 +63,8 @@ const chapEnd=x=>{const c=cur.chapters.find(c=>c[0]>x+.001);return c?c[0]:cur.en
 const chapAt=x=>cur.chapters.filter(c=>c[0]<=x+.001).pop();
 const atStop=()=>t>=chapEnd(t)-.02;
 const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
-function label(){$('play').textContent=playing?'Pause':atStop()?'Next: '+cur.chapters.find(c=>c[0]>t+.001)[1]:'Play'}
+// Written only when it changes: WebKit drops a click if a button's text is replaced while it's held down
+function label(){const s=playing?'Pause':atStop()?'Next: '+cur.chapters.find(c=>c[0]>t+.001)[1]:'Play',b=$('play');if(b.textContent!==s)b.textContent=s}
 function paint(S,cue){
  document.body.style.setProperty('--g',mix(cur.ground,RED,S.bad||0));
  cur.draw(S);showCode(cue);

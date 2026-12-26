@@ -255,6 +255,17 @@ test('state game: the picture is a Crossing in job 1 and a Lamp in job 2',()=>{
  }
 });
 
+// WebKit drops a click if the pressed button's text is replaced between mouse down and mouse up
+test('the Play button is written only when its label changes, so Pause can be clicked',()=>{
+ const p=page();
+ p.run("paint=()=>{};cur={frame(){},end:20,chapters:[[0,'One'],[10,'Two']],caps:[[0,'']],cues:[[0,{}]]};playing=true");
+ const button=p.document.getElementById('play');
+ p.run('for(let i=1;i<=60;i++)loop(i*16)');
+ assert.equal(button.textContent,'Pause');assert.equal(button.writes,1);
+ p.run('playing=false;label()');assert.equal(button.textContent,'Play');assert.equal(button.writes,2);
+ const at=p.run('t');p.run('for(let i=61;i<=70;i++)loop(i*16)');assert.equal(p.run('t'),at);
+});
+
 test('the sandbox caption is written only when it changes',()=>{
  const p=page();p.words='One';
  p.run('paint=()=>{};inLab=true;cur={lab:{frame(){},cue(){},say:()=>words}}');
