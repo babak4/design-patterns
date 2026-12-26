@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';
-import {root,read,site,globals} from './load.mjs';
+import {root,read,site,globals,page} from './load.mjs';
 const {CATALOG,LEVELS,LESSONS,GAMES,best,patchAll,refactorFirst,passed,effort,target,newRun,choices,play}=site;
 
 test('the levels list every pattern once',()=>assert.deepEqual([...LEVELS.flatMap(l=>[...l.ids])].sort(),[...CATALOG.map(c=>c.id)].sort()));
@@ -154,9 +154,9 @@ test('state game, job 2: the light switch',()=>{
  const g=GAMES.state;assert.ok(g,'add games/state.js');const [,b]=g.jobs;
  assert.equal(b.slack,4);assert.equal(g.core,'Crossing');assert.equal(b.core,'Lamp');
  assert.deepEqual([...g.nodes(b.start)],['Off','On']);
- assert.deepEqual([...each(g,b,false)],[3,3,2]);assert.deepEqual([...each(g,b,true)],[2,2,2]);
+ assert.deepEqual([...each(g,b,false)],[2,3,2]);assert.deepEqual([...each(g,b,true)],[2,2,2]);
  const o=choices(g,b,newRun(b)).find(o=>o.refactor);assert.deepEqual([o.lines,o.tests],[11,2]);
- assert.equal(effort(patchAll(g,b)),8);assert.equal(effort(refactorFirst(g,b)),19);assert.equal(target(g,b),12);
+ assert.equal(effort(patchAll(g,b)),7);assert.equal(effort(refactorFirst(g,b)),19);assert.equal(target(g,b),11);
  assert.equal(patchAll(g,b).patches,2,'a second switch is not a patch on the lamp');
 });
 test('state game: every trap counts as broken',()=>{
@@ -177,4 +177,88 @@ test('state game: the lines quoted in each detail add up to the lines charged',(
   for(const o of choices(g,j,run)){assert.equal(quoted(o.detail),o.lines,o.detail);seen++}
  });
  assert.ok(seen>100);
+});
+
+// The names a cue highlights that no line on screen carries, in any language
+const missing=(p,cue)=>['js','ts','py'].flatMap(lang=>{
+ p.cue=cue;const tags=new Set(p.run(`lang='${lang}';codeLines(cue)`).flatMap(l=>l.tags||[]));
+ return[...cue.on||[],...cue.edit||[]].filter(n=>!tags.has(n)).map(n=>`${lang}: ${n}`);
+});
+test('every cue highlights lines that are on screen, in every language',()=>{
+ for(const id of Object.keys(LESSONS)){
+  const p=page(`patterns/${id}.js`);
+  for(const [at,cue] of p.run(`cur=LESSONS['${id}'];cur.cues`))assert.deepEqual([...missing(p,cue)],[],`${id} at ${at}`);
+ }
+});
+
+test('state: each change stays marked, with its note, for at least 2 seconds',()=>{
+ const {cues,caps}=LESSONS.state;
+ const live=cues.filter(([at],i)=>cues[i+1]?.[0]!==at);          // of two at the same moment, the later one shows
+ const marks=[];
+ live.forEach(([at,c],i)=>{
+  if(!c.edit)return;
+  const key=c.edit+c.touch,last=marks.at(-1),end=live[i+1][0],ran=!!c.on?.length;
+  if(last?.key==key&&last.end==at)Object.assign(last,{end,ran:last.ran||ran});else marks.push({key,from:at,end,ran,touch:c.touch});
+ });
+ assert.equal(marks.length,4);
+ for(const m of marks){
+  assert.ok(m.end-m.from>1.999,`marked from ${m.from} only until ${m.end}`);assert.ok(m.touch);
+  assert.ok(m.ran,`the first call runs while the change at ${m.from} is still marked`);
+  assert.ok(caps.some(([at,c])=>c.startsWith('Change')&&at<=m.from&&m.from-at<2),`no caption announces the change at ${m.from}`);
+ }
+});
+
+// The State sandbox without a browser: pick a version, then call 'p', 't', 'h' or 'r'
+const sandbox=()=>{
+ const p=page('patterns/state.js');
+ p.run("choice=(box,title,o,get,pick)=>{this.version=pick};actions=(box,title,o,pick)=>{this.call=pick};cur=LESSONS.state;cur.lab.init()");
+ const lab=p.run('cur.lab');
+ return{p,lab,version:p.version,call:k=>p.call('pthr'.indexOf(k))};
+};
+test('state sandbox: there is always something to say, and every highlight is on screen',()=>{
+ const {p,lab,version,call}=sandbox();let seed=11;const random=n=>(seed=seed*16807%2147483647)%n;
+ for(const good of [0,1])for(let i=0;i<50;i++){
+  version(good);assert.ok(lab.say());
+  let done='';
+  for(let j=0;j<12;j++){
+   const k='ptttphr'[random(7)];done+=k;call(k);const at=`${good?'State':'flags'} ${done}`;
+   assert.ok(lab.say(),at);assert.doesNotMatch(lab.say(),/undefined|moved (\w+) to \1\b/,at);
+   assert.deepEqual([...missing(p,lab.cue())],[],at);
+  }
+ }
+});
+test('state sandbox: letting an ambulance pass when none was held says so',()=>{
+ const {lab,version,call}=sandbox();
+ version(1);call('r');
+ assert.equal(lab.say(),'release() set the crossing to Cars, though no ambulance was held. State didn’t check.');
+ version(1);call('p');call('r');assert.match(lab.say(),/moved Requested to Cars/);
+});
+
+test('state: the ring names one move from Walk to Cars until Flashing comes between them',()=>{
+ for(const narrow of [false,true]){
+  const p=page('patterns/state.js'),lesson=p.run('LESSONS.state'),svg=p.document.createElementNS(null,'svg');
+  lesson.build(svg,narrow);
+  const all=e=>[e,...e.children.flatMap(all)];
+  const ticks=t=>{lesson.draw(lesson.frame(t));return all(svg).filter(e=>e.textContent=='tick'&&e.attrs.opacity!='0').length};
+  assert.equal(ticks(40),2);assert.equal(ticks(50),3);assert.equal(ticks(35),2);
+ }
+});
+
+test('state game: the picture is a Crossing in job 1 and a Lamp in job 2',()=>{
+ const p=page('js/rules.js','js/game.js','games/state.js');
+ for(const [j,name] of [[0,'Crossing'],[1,'Lamp']]){
+  p.run(`G={game:GAMES.state,j:${j},run:newRun(GAMES.state.jobs[${j}])};scene()`);
+  const art=p.document.getElementById('sceneart');
+  assert.ok(art.attrs['aria-label'].startsWith(name+' with '),art.attrs['aria-label']);
+  const all=e=>[e,...e.children.flatMap(all)];
+  assert.ok(all(art).some(e=>e.textContent==name),name);
+ }
+});
+
+test('the sandbox caption is written only when it changes',()=>{
+ const p=page();p.words='One';
+ p.run('paint=()=>{};inLab=true;cur={lab:{frame(){},cue(){},say:()=>words}}');
+ const cap=p.document.getElementById('cap');
+ p.run('loop(0);loop(16);loop(32)');assert.equal(cap.writes,1);
+ p.words='Two';p.run('loop(48);loop(64)');assert.equal(cap.writes,2);assert.equal(cap.textContent,'Two');
 });

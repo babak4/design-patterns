@@ -44,10 +44,11 @@ for(const [id,lesson] of Object.entries(site.LESSONS)){
  const c=cases[id];
  test(`${id} has test cases`,()=>assert.ok(c,`add ${id} to tests/cases.mjs`));
  if(!c)continue;
- for(const {version,show,expect} of c.runs)for(const lang of ['js','ts','py'])
-  test(`${id}, ${version}, [${show}], ${lang}`,()=>{
-   const src=c.setup[lang]+'\n'+c.wrap[lang](pick(lesson.code[version][lang],show));
-   let file=path.join(tmp,`${id}-${version}-${show.join('_')}.${lang}`);fs.writeFileSync(file,src);
+ for(const {version,show,calls,expect} of c.runs)for(const lang of ['js','ts','py'])
+  test(`${id}, ${version}, [${show}]${calls?' '+calls:''}, ${lang}`,()=>{
+   const code=pick(lesson.code[version][lang],show);
+   const src=c.setup[lang]+'\n'+c.wrap[lang](calls?c.app[lang](code,calls):code);
+   let file=path.join(tmp,`${id}-${version}-${show.join('_')}${calls?'-'+calls:''}.${lang}`);fs.writeFileSync(file,src);
    if(lang=='ts'){
     try{execFileSync(process.execPath,[tsc,'--strict','--target','es2022','--module','es2022','--lib','es2022,dom','--outDir',path.join(tmp,'out'),file],{cwd:root,stdio:'pipe'})}catch(e){assert.fail(String(e.stdout))}
     fs.writeFileSync(path.join(tmp,'out','package.json'),'{"type":"module"}');

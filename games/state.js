@@ -89,13 +89,13 @@ addGame('state',{
   requests:[
   {day:'Monday',text:'“Can the lamp start switched on?”',hint:'There’s one lamp, and it’s on or off. Is there much to get wrong?',options:s=>[s.tidy
    ?{label:'Start in the On state',detail:'1 line in Lamp: the state it starts with.',lines:1,tests:1,result:'Done. One line, and one thing to check.'}
-   :{label:'Start the flag as true',detail:'1 line in Lamp: the flag’s first value.',lines:1,tests:2,patch:1,result:'Done. The flag is read both ways, so you check both.'}]},
+   :{label:'Start the flag as true',detail:'1 line in Lamp: the flag’s first value.',lines:1,tests:1,patch:1,result:'Done. One starting value, and one thing to check. State would cost the same here.'}]},
   {day:'Tuesday',text:'“The label should say ‘Lit’, not ‘On’.”',hint:'Who needs to know what the label says?',options:s=>[s.tidy
    ?{label:'Change the label in On',detail:'1 line in the On class.',lines:1,tests:1,result:'Done. Only On changed.'}
    :{label:'Change the words in label()',detail:'1 line in label().',lines:1,tests:2,patch:1,result:'Done. label() holds both words, so you check both.'}]},
   {day:'Wednesday',text:'“Add a second switch by the door.”',hint:'Does the lamp care which switch was pressed?',options:one(
    {label:'Have the new switch call press() too',detail:'1 line where the switches are set up.',lines:1,tests:1,result:'Done. The lamp never knew there were two.'})},
   ],
-  moral:'State would make a couple of small changes cheaper to check, but with two states and one flag it never pays back the refactor.'},
+  moral:'State would make the new label cheaper to check, but with two states and one flag it never pays back the refactor.'},
  ]});
 }

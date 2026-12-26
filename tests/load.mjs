@@ -8,3 +8,17 @@ const ctx={structuredClone};
 vm.runInNewContext("const LESSONS={};const addLesson=l=>LESSONS[l.id]=l;"+files.map(read).join('\n')+';this.out={CATALOG,LEVELS,LESSONS,GAMES,best,patchAll,refactorFirst,passed,target,effort,newRun,choices,play}',ctx);
 export const site=ctx.out;
 export const globals=ctx;                        // for stand-ins for page helpers that games call later
+
+// A stand-in page: just enough to run the shared engine and draw a picture without a browser.
+// page.run(code) reaches anything the loaded files declare.
+export function page(...scripts){
+ const node=tag=>{let text='';return{tag,attrs:{},children:[],style:{},writes:0,
+  setAttribute(k,v){this.attrs[k]=String(v)},append(...c){this.children.push(...c)},replaceChildren(...c){this.children=c},
+  get textContent(){return text},set textContent(v){text=String(v);this.writes++},
+  get firstChild(){return this.children[0]},get lastChild(){return this.children.at(-1)}}};
+ const byId={};
+ const p={structuredClone,requestAnimationFrame:()=>0,cancelAnimationFrame(){},document:{createElement:node,createElementNS:(ns,tag)=>node(tag),
+  getElementById:i=>byId[i]??=node(i),querySelectorAll:()=>[],body:{style:{setProperty(){}}}}};
+ vm.runInNewContext(['js/engine.js',...scripts].map(read).join('\n')+';this.run=code=>eval(code)',p);
+ return p;
+}

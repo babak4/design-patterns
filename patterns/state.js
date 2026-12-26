@@ -25,14 +25,15 @@ const APP={press:['a-press'],tick:[],hold:['a-hold'],release:['a-rel']};
 const snap=(m,good,at,call,ran=[])=>({at,call,ran,man:m.man(),want:good?m.state=='Requested':m.waiting&&m.man()=='red',
  held:good?m.state=='Held':m.held,state:m.state,flags:{waiting:m.waiting,walking:m.walking,flashing:m.flashing,held:m.held}});
 
-// The story: each run starts a fresh crossing and makes these calls at these times
+// The story: each run starts a fresh crossing and makes these calls at these times.
+// A run that brings a change marks the edited lines, with a note, from its start until its second call.
 const RUNS=[
  {at:0,calls:[[2,'press'],[4.4,'tick'],[7.8,'tick']]},
- {at:13.6,flash:true,calls:[[15.4,'press'],[16.4,'tick'],[18,'tick'],[19.4,'tick']]},
- {at:21,flash:true,hold:true,calls:[[22,'press'],[23,'tick'],[24.8,'hold'],[28.4,'tick']]},
+ {at:13.6,flash:true,change:{edit:['+flash'],touch:'1 new flag, and edits in all three methods'},calls:[[15.4,'press'],[16.4,'tick'],[18,'tick'],[19.4,'tick']]},
+ {at:20.8,flash:true,hold:true,change:{edit:['+hold'],touch:'1 new flag, 2 new methods, and checks in press and tick'},calls:[[22,'press'],[23,'tick'],[24.8,'hold'],[28.4,'tick']]},
  {at:32,good:true,calls:[[34,'press'],[35.8,'tick'],[39.4,'tick']]},
- {at:46,good:true,flash:true,calls:[[46.8,'press'],[47.6,'tick'],[49,'tick'],[50.2,'tick']]},
- {at:51.2,good:true,flash:true,hold:true,calls:[[52.2,'press'],[53.2,'tick'],[55,'hold'],[57.4,'tick'],[59.6,'release']]},
+ {at:45.6,good:true,flash:true,change:{edit:['+flash'],touch:'1 new class, and 1 line changed in Walk'},calls:[[46.8,'press'],[47.9,'tick'],[49.1,'tick'],[50.3,'tick']]},
+ {at:51,good:true,flash:true,hold:true,change:{edit:['+hold'],touch:'1 new class and 2 new methods. No other state was edited.'},calls:[[52.2,'press'],[53.2,'tick'],[55,'hold'],[57.4,'tick'],[59.6,'release']]},
 ];
 const STEPS=RUNS.flatMap(r=>{const m=model(r.good,r.flash);
  return[{...snap(m,r.good,r.at),run:r},...r.calls.map(([at,call])=>{const ran=[...m[call](),...APP[call]];return{...snap(m,r.good,at,call,ran),run:r}})]});
@@ -76,13 +77,9 @@ function view(steps,t){
 const SHOW=r=>r.hold?['flash','hold','amb']:r.flash?['flash','t3']:[];
 const cue=(at,c)=>[at,c];
 const CUES=[
- ...STEPS.map(s=>cue(s.at,{code:s.run.good?'good':'bad',show:SHOW(s.run),on:s.ran})),
- cue(13.6,{code:'bad',show:['flash','t3'],edit:['+flash'],touch:'1 new flag, and edits in all three methods'}),
- cue(21,{code:'bad',show:SHOW({hold:1}),edit:['+hold'],touch:'1 new flag, 2 new methods, and checks in press and tick'}),
+ ...STEPS.map(s=>cue(s.at,{code:s.run.good?'good':'bad',show:SHOW(s.run),on:s.ran,...s.run.calls.findIndex(c=>c[0]==s.at)<1?s.run.change:null})),
  cue(24,{code:'bad',show:SHOW({hold:1})}),
  cue(26.4,{code:'bad',show:SHOW({hold:1}),on:['man'],touch:'walking is still true, so man() still says green.'}),
- cue(46,{code:'good',show:SHOW({flash:1}),edit:['+flash'],touch:'1 new class, and 1 line changed in Walk'}),
- cue(51.2,{code:'good',show:SHOW({hold:1}),edit:['+hold'],touch:'1 new class and 2 new methods. No other state was edited.'}),
 ].sort((a,b)=>a[0]-b[0]);                       // at the same moment, the later entry wins
 
 const FLAGS=['waiting','walking','flashing','held'],STATES=['Cars','Requested','Walk','Flashing','Held'];
@@ -439,7 +436,8 @@ build(s,narrow){
  el('path',{d:`M${cars[0]} ${cars[1]-hh}Q${cars[0]} ${req[1]} ${req[0]-hw} ${req[1]}M${req[0]+hw} ${req[1]}Q${walk[0]} ${req[1]} ${walk[0]} ${walk[1]-hh}M${walk[0]} ${walk[1]+hh}Q${walk[0]} ${fl[1]} ${fl[0]} ${fl[1]}Q${cars[0]} ${fl[1]} ${cars[0]} ${cars[1]+hh}`,
   fill:'none',stroke:'#fff','stroke-width':4,opacity:.7},N.with);
  const ix=narrow?44:92,iy=narrow?50:46;
- [['press',-1,-1],['tick',1,-1],['tick',1,1],['tick',-1,1]].forEach(([n,dx,dy])=>el('text',{x:held[0]+dx*(held[0]-cars[0]-ix),y:held[1]+dy*iy+6,'text-anchor':'middle','font-size':L.arrow,fill:'#fff'},N.with,n));
+ const moves=[['press',-1,-1],['tick',1,-1],['tick',1,1],['tick',-1,1]].map(([n,dx,dy])=>el('text',{x:held[0]+dx*(held[0]-cars[0]-ix),y:held[1]+dy*iy+6,'text-anchor':'middle','font-size':L.arrow,fill:'#fff'},N.with,n));
+ N.last=moves[3];                                                          // from Flashing back to Cars
  N.back=el('g',{},N.with);el('path',{d:`M${held[0]-hw} ${held[1]}H${cars[0]+hw+4}m10 -7l-10 7l10 7`,fill:'none',stroke:'#fff','stroke-width':3,'stroke-dasharray':'6 5'},N.back);
  if(!narrow)el('text',{x:(held[0]+cars[0])/2,y:held[1]-10,'text-anchor':'middle','font-size':18,fill:'#fff'},N.back,'release()');
  STATES.forEach((n,i)=>{const g=el('g',{},N.with),r=el('rect',{x:-hw,y:-hh,width:A.w,height:A.h,rx:hh,stroke:'#fff','stroke-width':3},g);
@@ -464,13 +462,13 @@ draw(S){
  N.nodes.forEach((q,i)=>{const n=STATES[i],vis=i<3?1:i==3?S.has.flash:S.has.hold,on=S.state==n,fill=on?HOT:S.pink==n?EDIT:null;
   put(q.g,...L.node.at[i],vis>0?(on?1.08:.8+.2*Math.min(1,vis)):0,Math.min(1,vis));
   set(q.r,{fill:fill||INK,stroke:fill?INK:'#fff'});set(q.t,{fill:fill?INK:'#fff'})});
- set(N.back,{opacity:S.has.hold});
+ set(N.back,{opacity:S.has.hold});set(N.last,{opacity:Math.min(1,S.has.flash)});
 },
 frame(t){
  const good=t>=32,S=view(STEPS,t),a=AMB.find(a=>t>=a.from&&t<a.end);
  S.good=inOut(p(t,32,.6));S.amb=a?ambAt(a,t):null;
- S.has={flash:back(p(t,good?46:13.6,.6)),hold:back(p(t,good?51.2:21,.6))};
- const shown=lastOf([[0,''],[13.6,'flashing'],[15,''],[21,'held'],[22,''],[46,'Flashing'],[47,''],[51.2,'Held'],[52.2,'']],t);
+ S.has={flash:back(p(t,good?45.6:13.6,.6)),hold:back(p(t,good?51:20.8,.6))};
+ const shown=lastOf([[0,''],[13.6,'flashing'],[15,''],[20.8,'held'],[22,''],[45.6,'Flashing'],[46.8,''],[51,'Held'],[52.2,'']],t);
  S.pink=shown[1];
  S.bad=p(t,25.8,.4)*(1-p(t,32,.4));
  return S;
@@ -489,7 +487,8 @@ lab:(()=>{let m,c,text;
     't-flash':'flashing is off, so the man is red.','t-wait':'walking is on, so the man is green.'}[ran[0]]||'Nothing was waiting, so tick() did nothing.'}
   if(call=='hold')return s.man=='red'?g?'The crossing is in Held, so the man is red and the ambulance goes through.':'The man was already red, so the ambulance gets through. Try calling it while the man is green.'
    :`The ambulance is stuck: the man is still ${s.man}. hold() set held, but never cleared ${s.flags.walking?'walking':'flashing'}.`;
-  if(g)return from=='Held'?'release() put the crossing back to Cars.':`release() moved ${from} to Cars, with no ambulance held. State doesn’t check your transitions.`;
+  if(g)return from=='Held'?'release() put the crossing back to Cars.':from=='Cars'?'release() set the crossing to Cars, though no ambulance was held. State didn’t check.'
+   :`release() moved ${from} to Cars, with no ambulance held. State doesn’t check your transitions.`;
   return s.man=='red'?'release() set held to false.':`release() only set held to false. The man is still ${s.man}.`;
  };
  const act=call=>{const from=m.crossing.state,ran=m.crossing[call]();m.ran=[...ran,...APP[call]];

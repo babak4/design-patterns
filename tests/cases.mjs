@@ -1,6 +1,12 @@
 // For each pattern: stand-ins for the parts the lesson leaves out, how to capture a result,
 // and what each version of the code should print.
 const indent=s=>s.split('\n').map(l=>'    '+l).join('\n');
+// The lesson's classes, with other calls in place of its app file: p press, t tick, h hold, r release
+const called={p:'press',t:'tick',h:'hold',r:'release'};
+const other=(start,end)=>(code,calls)=>{
+ if(!code.includes(start))throw new Error('no app file');
+ return code.slice(0,code.indexOf(start))+[start,...[...calls].map(k=>`crossing.${called[k]}()${end}`)].join('\n');
+};
 export default {
  observer:{
   setup:{
@@ -45,6 +51,7 @@ display,chart,fan,alarm=map(Device,'dcfa')`},
  // What the green man shows after each call
  state:{
   setup:{js:'const log=[];',ts:'export {};const log:string[]=[];',py:'log=[]'},
+  app:{js:other('const crossing = new Crossing();',';'),ts:other('const crossing = new Crossing();',';'),py:other('crossing = Crossing()','')},
   wrap:{
    js:s=>s.replace(/^(crossing\.\w+\(\));.*$/gm,'$1;log.push(crossing.man());')+"\nconsole.log(log.join(' '));",
    ts:s=>s.replace(/^(crossing\.\w+\(\));.*$/gm,'$1;log.push(crossing.man());')+"\nconsole.log(log.join(' '));",
@@ -55,5 +62,8 @@ display,chart,fan,alarm=map(Device,'dcfa')`},
    {version:'bad',show:['flash','hold','amb'],expect:'red green green green green'},   // the bug: green while held
    {version:'good',show:[],expect:'red green red'},
    {version:'good',show:['flash','t3'],expect:'red green flashing red'},
-   {version:'good',show:['flash','hold','amb'],expect:'red green red red red'}]},
+   {version:'good',show:['flash','hold','amb'],expect:'red green red red red'},
+   // a press while held is ignored, and after release() the button works again
+   {version:'bad',show:['flash','hold'],calls:'hptrtpt',expect:'red red red red red red green'},
+   {version:'good',show:['flash','hold'],calls:'hptrtpt',expect:'red red red red red red green'}]},
 };

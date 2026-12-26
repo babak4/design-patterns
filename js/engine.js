@@ -77,7 +77,7 @@ function draw(){
 const marks=n=>{for(const b of $('chap').children)b.setAttribute('aria-current',b.textContent===n)};
 function loop(now){
  const dt=Math.min(.1,Math.max(0,now-prev)/1000);prev=now;
- if(inLab){paint(cur.lab.frame(dt),cur.lab.cue());$('cap').textContent=cur.lab.say()}
+ if(inLab){paint(cur.lab.frame(dt),cur.lab.cue());const c=cur.lab.say();if($('cap').textContent!==c)$('cap').textContent=c}   // aria-live: write only what's new
  else{if(!playing)return;const e=chapEnd(t)-.01,was=t,q=cur.quiz;t=Math.min(e,t+dt);if(t>=e){playing=false;if(chapEnd(t)==cur.end)win(cur.id,'finish')}
   if(q&&was<q.at&&t>=q.at&&!has(cur.id,'predict')){t=q.at;playing=false;draw();ask(q);return}
   draw();label()}
