@@ -54,15 +54,16 @@ function finish(){
 // Picture of the code: plasters pile up on the core each time it is patched
 let seen=new Set(),plasters=0;
 function scene(broke){
- const {s,patches}=G.run,box=$('scene'),v=$('sceneart'),nodes=G.game.nodes(s),now=new Set(nodes);
+ const {s,patches}=G.run,box=$('scene'),v=$('sceneart'),nodes=G.game.nodes(s),now=new Set(nodes),core=G.game.jobs[G.j].core||G.game.core;
  box.className=broke?'broke':s.tidy?'tidy':'';v.replaceChildren();
- v.setAttribute('aria-label',`${G.game.core} with ${nodes.join(', ')}. ${s.tidy?'Refactored.':plural(patches,'patch').replace('patchs','patches')+'.'}`);
+ v.setAttribute('aria-label',`${core} with ${nodes.join(', ')}. ${s.tidy?'Refactored.':plural(patches,'patch').replace('patchs','patches')+'.'}`);
  const at=nodes.map((n,i)=>{const a=-Math.PI/2+(i+.5)*2*Math.PI/nodes.length;return[240+178*Math.cos(a),165+122*Math.sin(a)]});
  at.forEach(([x,y])=>el('path',{d:`M240 165L${x} ${y}`,stroke:INK,'stroke-width':s.tidy?5:8,'stroke-dasharray':s.tidy?'2 11':'none','stroke-linecap':'round'},v));
  nodes.forEach((n,i)=>{const g=el('g',{transform:`translate(${at[i]})`},v),q=el('g',{class:seen.has(n)?'':'pop'},g);
-  el('rect',{x:-50,y:-22,width:100,height:44,rx:12,fill:'#fff',stroke:INK,'stroke-width':4},q);el('text',{y:7,'text-anchor':'middle','font-size':20},q,n)});
+  const w=n.length>8?114:100;                                             // room for a long name, such as Requested
+  el('rect',{x:-w/2,y:-22,width:w,height:44,rx:12,fill:'#fff',stroke:INK,'stroke-width':4},q);el('text',{y:7,'text-anchor':'middle','font-size':20},q,n)});
  const c=el('g',{transform:`translate(240 165) rotate(${broke?-7:0})`},v);
- el('rect',{x:-78,y:-52,width:156,height:104,rx:18,fill:INK},c);const t=el('text',{y:s.tidy?-14:9,'text-anchor':'middle','font-size':28},c,G.game.core);t.style.fill='#fff';
+ el('rect',{x:-78,y:-52,width:156,height:104,rx:18,fill:INK},c);const t=el('text',{y:s.tidy?-14:9,'text-anchor':'middle','font-size':28},c,core);t.style.fill='#fff';
  if(s.tidy)G.game.mark(c);
  [[-60,-40,-28],[58,38,-24],[56,-42,30],[-58,40,26],[0,-50,4],[4,50,-6],[-76,0,84],[76,2,-82]].slice(0,patches).forEach(([x,y,r],k)=>{
   const g=el('g',{transform:`translate(${x} ${y}) rotate(${r})`},c),q=el('g',{class:k>=plasters?'pop':''},g);
