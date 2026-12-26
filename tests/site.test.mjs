@@ -50,3 +50,38 @@ test('strategy quiz: stops before the £60 express order runs, and asks what it 
  assert.ok(!cues.filter(([at])=>at<=q.at).pop()[1].on?.includes('run'),'nothing is running when it stops');
  assert.ok(cues.find(([at])=>at>q.at)[1].on.includes('run'),'the order runs straight after');
 });
+
+// The cheapest way through a job when the refactor happens at request k, and at no other time
+const refactorAt=(g,j,k)=>best(g,j,(r,o)=>r.s.tidy||(r.i==k-1?!!o.refactor:!o.refactor));
+// The cheapest safe answer to each request, on one side of the refactor
+const each=(g,j,tidy)=>{
+ let r=newRun(j);if(tidy)r=play(r,choices(g,j,r).find(o=>o.refactor));
+ return j.requests.map(()=>{const was=r;r=choices(g,j,r).filter(o=>!o.refactor&&!o.broke).map(o=>play(was,o)).sort((a,b)=>effort(a)-effort(b))[0];return effort(r)-effort(was)});
+};
+test('strategy game, job 1: the growing shop',()=>{
+ const g=GAMES.strategy;assert.ok(g,'add games/strategy.js');const [a]=g.jobs;
+ assert.deepEqual([...a.requests.map(q=>q.day)],['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday','Next Monday']);
+ assert.deepEqual([...g.nodes(a.start)],['Standard','Express']);
+ assert.deepEqual([...each(g,a,false)],[5,4,13,12,5,12,6,12]);
+ assert.deepEqual([...each(g,a,true)],[5,2,9,7,2,7,2,5]);
+ assert.equal(effort(patchAll(g,a)),69);assert.equal(effort(refactorFirst(g,a)),57);assert.equal(effort(best(g,a)),57);assert.equal(target(g,a),65);
+ assert.deepEqual([1,2,3,4].map(k=>[effort(refactorAt(g,a,k)),passed(g,a,refactorAt(g,a,k))]),[[57,true],[62,true],[64,true],[77,false]]);
+});
+test('strategy game, job 2: the village bakery',()=>{
+ const g=GAMES.strategy;assert.ok(g,'add games/strategy.js');const [,b]=g.jobs;
+ assert.deepEqual([...g.nodes(b.start)],['Collect','Deliver']);
+ assert.deepEqual([...each(g,b,false)],[3,3,2]);assert.deepEqual([...each(g,b,true)],[2,2,2]);
+ assert.equal(effort(patchAll(g,b)),8);assert.equal(effort(refactorFirst(g,b)),24);assert.equal(target(g,b),12);
+ assert.equal(patchAll(g,b).patches,2,'rewording the page is not a patch on Checkout');
+});
+test('strategy game: every trap counts as broken',()=>{
+ const g=GAMES.strategy;assert.ok(g,'add games/strategy.js');const traps=new Set();
+ for(const [n,j] of g.jobs.entries())walk(g,j,run=>{
+  if(run.i>=j.requests.length)return;
+  for(const o of choices(g,j,run).filter(o=>o.broke)){
+   const after=play(run,o);assert.equal(after.broke,run.broke+1);assert.ok(!passed(g,j,after));
+   traps.add(`job ${n+1}, request ${run.i+1}, ${run.s.tidy?'Strategy':'patching'}`);
+  }
+ });
+ assert.deepEqual([...traps].sort(),['job 1, request 2, Strategy','job 1, request 2, patching','job 1, request 8, patching']);
+});
