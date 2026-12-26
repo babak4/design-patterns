@@ -40,3 +40,13 @@ test('observer game: the totals stay as they were',()=>{
  assert.deepEqual([effort(best(g,a)),target(g,a),effort(patchAll(g,a))],[31,43,57]);
  assert.deepEqual([effort(best(g,b)),target(g,b),effort(patchAll(g,b)),effort(refactorFirst(g,b))],[6,10,6,19]);
 });
+
+test('strategy quiz: stops before the £60 express order runs, and asks what it costs',()=>{
+ const {quiz:q,cues,still}=LESSONS.strategy;
+ assert.ok(q,'strategy needs a quiz');
+ assert.ok(still<q.at,'with reduced motion the lesson opens on this frame, so it mustn’t show the answer');
+ assert.equal(q.at,24.5);assert.deepEqual([...q.options],['£12','£0','£4','It will crash']);assert.equal(q.answer,1);
+ assert.ok(q.text&&q.hint&&q.right&&q.wrong);
+ assert.ok(!cues.filter(([at])=>at<=q.at).pop()[1].on?.includes('run'),'nothing is running when it stops');
+ assert.ok(cues.find(([at])=>at>q.at)[1].on.includes('run'),'the order runs straight after');
+});

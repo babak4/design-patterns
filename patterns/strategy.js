@@ -27,7 +27,7 @@ function machine(S,x,m,prevM,free){
  return 2.2;
 }
 
-addLesson({id:'strategy',name:'Strategy',ground:[11,104,114],end:62,still:28,
+addLesson({id:'strategy',name:'Strategy',ground:[11,104,114],end:62,still:23.5,
 alt:'A parcel being priced for delivery, first by a ladder of conditions, then by a machine with swappable rules',
 chapters:[[0,'The use case'],[12,'What goes wrong'],[32,'With Strategy'],[45,'Same changes again'],[62,'Try it']],
 caps:[[0,'A shop prices delivery in several ways. The obvious code is one function with a branch for each.'],
@@ -40,6 +40,11 @@ caps:[[0,'A shop prices delivery in several ways. The obvious code is one functi
  [45,'Change 1: the bike courier is a new class. No existing code is edited.'],
  [51,'Change 2: the free delivery check goes inside Standard, the only rule it’s about.'],
  [57,'Express still costs £12. The new check can’t reach it.']],
+quiz:{at:24.5,text:'A £60 order wants express delivery, which costs £12. What will the shop charge?',
+ options:['£12','£0','£4','It will crash'],answer:1,
+ hint:'Read the function from the top. Which line does this order meet first?',
+ right:'Yes. The order is over £50, so the first line returns £0. It never reaches the express branch.',
+ wrong:'Not quite. Watch which line the order meets first.'},
 cues:[[0,{code:'bad',show:['r0']}],[1.8,{code:'bad',show:['r0'],on:['run','g0']}],[5.4,{code:'bad',show:['r1'],on:['run','g1']}],[9.5,{code:'bad',show:['r1']}],
  [14,{code:'bad',show:['bike','r3'],edit:['+bike'],touch:'1 new branch inside the shared function'}],[16,{code:'bad',show:['bike','r3'],on:['run','g3']}],
  [20.6,{code:'bad',show:['bike','r1']}],[22.4,{code:'bad',show:['bike','free','r1'],edit:['+free'],touch:'1 new check, ahead of every branch'}],
