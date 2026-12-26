@@ -100,7 +100,8 @@ And these rules:
 
 - One physical metaphor per pattern, which people can recognise without knowing the pattern.
 - Code sits beside the animation, and the lines being run or edited light up in step with it.
-- Playback can be paused, scrubbed and jumped by chapter. It stops at the end of each chapter so people can read.
+- Playback can be paused at any moment, scrubbed and jumped by chapter. It stops at the end of each chapter so people can read.
+- People can also step through, forwards and back, one highlighted piece of code at a time. Each step shows the lines together with what they did. Stepping asks "Predict the break" just as playing does.
 - Below the animation: a side-by-side comparison, when to use the pattern, when to leave it out, what to watch for, and a note on the chosen language.
 
 ### 6.3 Languages

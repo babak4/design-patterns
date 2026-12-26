@@ -32,7 +32,7 @@ Run `make` to see every target. Use `make start PORT=8000` if port 5180 is busy.
 
 ## Add a pattern
 
-1. Write `patterns/<id>.js`, using `patterns/strategy.js` as a guide. Add `quiz` for "Predict the break".
+1. Write `patterns/<id>.js`, using `patterns/strategy.js` as a guide. Add `quiz` for "Predict the break". The step buttons come from `cues` and `caps`. If a chapter clears the stage as it ends, do it in the last 0.6 seconds, so the step before shows the whole picture.
 2. Write `games/<id>.js` with two jobs: one where the pattern pays off, and one where it doesn't. Give it `nodes` and `mark`, which draw the game's picture.
 3. Add the pattern to `tests/cases.mjs`, with what each version should print.
 4. Set `ready:true` in `js/catalog.js` and run `npm run pages`.

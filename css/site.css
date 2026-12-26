@@ -18,7 +18,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-he
 #back{display:inline-flex;align-items:center;min-height:44px;color:#fff;text-underline-offset:4px}
 .head{display:flex;flex-wrap:wrap;gap:6px 32px;justify-content:space-between;align-items:end;margin-bottom:14px}
 .play{display:grid;gap:22px 32px;grid-template-columns:minmax(0,1fr)}
-#stage{display:block;width:100%;height:auto}
+/* Things move inside the stage, so it mustn't anchor the scroll: WebKit would shift the page, and the buttons with it */
+#stage{display:block;width:100%;height:auto;overflow-anchor:none}
 #stage text{font-family:"Familjen Grotesk",system-ui,sans-serif;font-weight:700}
 #chap{display:flex;flex-wrap:wrap;gap:0 22px;margin-bottom:10px}
 #chap button{padding:0;border-bottom:3px solid transparent}
@@ -26,9 +27,16 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-he
 #cap{font-size:clamp(19px,2.2vw,24px);line-height:1.3;margin:6px 0 14px;min-height:5.2em;max-width:36em}
 @media(min-width:640px){#cap{min-height:2.6em}}
 @media(max-width:480px){#chap{font-size:15px;gap:0 15px}}
-.bar{display:flex;gap:14px;align-items:center}
+.bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+/* The step buttons come first, so they stay put as the label on Play changes */
+.steps{display:flex;gap:6px}
+.step{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;box-shadow:inset 0 0 0 2px #ffffffaa}
+.step svg{width:24px;height:24px;fill:currentColor;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.step:active{background:var(--hot);color:var(--ink)}
+.step[aria-disabled=true]{opacity:.4;cursor:default;background:none;color:inherit}
 #play{background:#fff;color:var(--ink);border-radius:22px;padding:0 22px;min-width:100px;font-weight:700;flex:none}
 #seek{flex:1;height:44px;margin:0;accent-color:#fff;cursor:pointer;background:none}
+@media(max-width:640px){#play{flex:1;padding:0 10px}#seek{flex-basis:100%}}
 #lab{display:flex;flex-wrap:wrap;gap:14px 24px}
 #lab label,#lab .grp>span{display:block;margin-bottom:4px}
 aside{background:var(--ink);border-radius:18px;padding:16px 0 0;overflow:hidden;align-self:start}

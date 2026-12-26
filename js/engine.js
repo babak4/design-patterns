@@ -61,10 +61,16 @@ function showCode(cue){
 let cur=null,t=0,playing=false,prev=0,narrow=false,inLab=false,raf=0;
 const chapEnd=x=>{const c=cur.chapters.find(c=>c[0]>x+.001);return c?c[0]:cur.end};
 const chapAt=x=>cur.chapters.filter(c=>c[0]<=x+.001).pop();
-const atStop=()=>t>=chapEnd(t)-.02;
+// The last moments of a step or a chapter can already be getting ready for what comes next
+const LEAD=.6;
+const atStop=()=>{const e=chapEnd(t);return t>=e-.02||e<cur.end&&Math.abs(t-e+LEAD)<.001};   // where Play stops, or a step
 const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 // Written only when it changes: WebKit drops a click if a button's text is replaced while it's held down
-function label(){const s=playing?'Pause':atStop()?'Next: '+cur.chapters.find(c=>c[0]>t+.001)[1]:'Play',b=$('play');if(b.textContent!==s)b.textContent=s}
+function label(){
+ const s=playing?'Pause':atStop()?'Next: '+cur.chapters.find(c=>c[0]>t+.001)[1]:'Play',b=$('play');if(b.textContent!==s)b.textContent=s;
+ // aria-disabled rather than disabled, so the button keeps keyboard focus
+ const back=$('prevstep'),off=String(t<=.001);if(back.getAttribute('aria-disabled')!==off)back.setAttribute('aria-disabled',off);
+}
 function paint(S,cue){
  document.body.style.setProperty('--g',mix(cur.ground,RED,S.bad||0));
  cur.draw(S);showCode(cue);
@@ -92,6 +98,33 @@ function go(x,play){
 }
 const seekTo=x=>go(x,false);
 
+// ---------- Step buttons: one highlight at a time ----------
+// A step rests just before the code panel changes, so the highlighted lines and what they did show together.
+// Where a new caption or the end of a chapter is less than LEAD ahead, it rests before that instead,
+// as the frame would be showing the next thing already. One cue, one stop: chapter ends are always stops.
+function stepsOf({cues,caps,chapters,end}){
+ const live=cues.filter(([at],i)=>cues[i+1]?.[0]!==at);          // of two at the same moment, the later one shows
+ const starts=live.filter(([,c],i)=>!i||JSON.stringify(c)!==JSON.stringify(live[i-1][1])).map(c=>c[0]);
+ const ends=chapters.slice(1).map(c=>c[0]);
+ // the last chapter has nothing to clear the stage for
+ const steps=ends.map(e=>e<end&&!starts.some(s=>s>e-LEAD&&s<e)?e-LEAD:e-.01);
+ starts.slice(1).forEach((next,i)=>{
+  const from=starts[i];if(ends.some(e=>e>from&&e<=next))return;          // it had its stop at the chapter end
+  const cap=caps.find(([at])=>at>from&&at<next&&at>next-LEAD-.001);
+  steps.push((cap?cap[0]:next)-.01);
+ });
+ caps.forEach(([at],i)=>{const next=caps[i+1]?.[0]??end;if(!steps.some(s=>s>=at&&s<next))steps.push(next-.01)});
+ return[...new Set(steps)].sort((a,b)=>a-b);
+}
+// d is 1 for the next stop, -1 for the one before. It pauses, and asks the quiz just as playing does.
+function step(d){
+ const steps=stepsOf(cur),to=d>0?steps.find(s=>s>t+.001):[0,...steps].filter(s=>s<t-.001).pop(),q=cur.quiz;
+ if(to==null){if(d>0)go(cur.end,true);return}
+ if(d>0&&q&&t<q.at&&to>=q.at&&!has(cur.id,'predict')){go(q.at,false);ask(q);return}
+ go(to,false);
+ if(d>0&&atStop()&&chapEnd(t)==cur.end)win(cur.id,'finish');
+}
+
 // ---------- Predict the break: the animation stops just before the failure ----------
 let asking=false;
 function ask(q){
@@ -99,8 +132,11 @@ function ask(q){
  say.setAttribute('aria-live','polite');
  document.querySelector('.bar').hidden=true;$('cap').hidden=true;box.hidden=false;
  const on=()=>go(q.at+.001,true);
- hint.onclick=()=>{say.textContent=q.hint;hint.remove()};skip.onclick=on;
+ // Stepping can put an answer where the button just clicked was, so a quick second click is ignored
+ const shown=performance.now(),ready=()=>performance.now()-shown>600;
+ hint.onclick=()=>{if(ready()){say.textContent=q.hint;hint.remove()}};skip.onclick=()=>{if(ready())on()};
  q.options.forEach((o,i)=>{const b=h('button',o);b.onclick=()=>{
+  if(!ready())return;
   const ok=i==q.answer,next=h('button','Watch what happens','solid');next.onclick=on;
   [...opts.children].forEach(x=>x.disabled=true);b.classList.add(ok?'right':'wrong');
   say.textContent=ok?q.right:q.wrong;line.replaceChildren(say,next);next.focus({preventScroll:true});if(ok)win(cur.id,'predict')};opts.append(b)});

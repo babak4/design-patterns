@@ -13,12 +13,12 @@ export const globals=ctx;                        // for stand-ins for page helpe
 // page.run(code) reaches anything the loaded files declare.
 export function page(...scripts){
  const node=tag=>{let text='';return{tag,attrs:{},children:[],style:{},writes:0,
-  setAttribute(k,v){this.attrs[k]=String(v)},append(...c){this.children.push(...c)},replaceChildren(...c){this.children=c},
+  setAttribute(k,v){this.attrs[k]=String(v)},getAttribute(k){return this.attrs[k]??null},append(...c){this.children.push(...c)},replaceChildren(...c){this.children=c},focus(){},
   get textContent(){return text},set textContent(v){text=String(v);this.writes++},
   get firstChild(){return this.children[0]},get lastChild(){return this.children.at(-1)}}};
  const byId={};
- const p={structuredClone,requestAnimationFrame:()=>0,cancelAnimationFrame(){},document:{createElement:node,createElementNS:(ns,tag)=>node(tag),
-  getElementById:i=>byId[i]??=node(i),querySelectorAll:()=>[],body:{style:{setProperty(){}}}}};
+ const p={structuredClone,requestAnimationFrame:()=>0,cancelAnimationFrame(){},performance:{now:()=>p.clock||0},document:{createElement:node,createElementNS:(ns,tag)=>node(tag),
+  getElementById:i=>byId[i]??=node(i),querySelector:i=>byId[i]??=node(i),querySelectorAll:()=>[],body:{style:{setProperty(){}}}}};
  vm.runInNewContext(['js/engine.js',...scripts].map(read).join('\n')+';this.run=code=>eval(code)',p);
  return p;
 }

@@ -273,3 +273,96 @@ test('the sandbox caption is written only when it changes',()=>{
  p.run('loop(0);loop(16);loop(32)');assert.equal(cap.writes,1);
  p.words='Two';p.run('loop(48);loop(64)');assert.equal(cap.writes,2);assert.equal(cap.textContent,'Two');
 });
+
+// The player for one lesson without a browser, with nothing painted
+const player=id=>{
+ const p=page('js/progress.js',`patterns/${id}.js`);
+ p.run(`GAMES={};paint=()=>{};cur=Object.assign({},LESSONS.${id},{lab:{init(){},frame(){},cue(){},say(){}}});cur.build(document.createElementNS(null,'svg'),false);steps=stepsOf(cur);go(0,false)`);
+ const at=()=>p.run('t');
+ return{p,at,steps:[...p.run('steps')],lesson:p.run('cur'),step:d=>{p.run(`step(${d})`);return at()},
+  seek:x=>p.run(`seekTo(${x})`),asking:()=>p.run('asking'),lab:()=>p.run('inLab'),playing:()=>p.run('playing'),
+  has:goal=>p.run(`has('${id}','${goal}')`),win:goal=>p.run(`win('${id}','${goal}')`),
+  prevOff:()=>p.document.getElementById('prevstep').getAttribute('aria-disabled')};
+};
+const near=(a,b)=>Math.abs(a-b)<1e-6;
+
+for(const id of Object.keys(LESSONS)){
+ test(`${id} steps: in order, covering each highlight, each chapter end and every caption`,t=>{
+  const {steps,lesson:{cues,caps,chapters,end}}=player(id);
+  t.diagnostic(steps.map(s=>s.toFixed(2)).join(' '));
+  assert.ok(steps.every((s,i)=>s>(steps[i-1]??0)&&s<end),'ordered, inside the lesson');
+  const live=cues.filter(([at],i)=>cues[i+1]?.[0]!==at);
+  let from=0;
+  for(const [i,[at,c]] of live.entries()){
+   const next=live[i+1]?.[0]??end;
+   if(!c.on?.length&&!c.edit)continue;
+   const k=steps.findIndex((s,j)=>j>=from&&s>=at&&s<next);
+   assert.ok(k>=0||JSON.stringify(live[i+1]?.[1])===JSON.stringify(c),`no stop for the cue at ${at}`);
+   if(k>=0)from=k;
+  }
+  for(const e of chapters.slice(1).map(c=>c[0]))assert.ok(steps.some(s=>s>e-.62&&s<e),`no stop at the chapter end ${e}`);
+  assert.ok(near(steps.at(-1),end-.01));
+  for(const [i,[at]] of caps.entries())assert.ok(steps.some(s=>s>=at&&s<(caps[i+1]?.[0]??end)),`the caption at ${at} is never seen`);
+ });
+
+ test(`${id} stepping: forward and back through every stop, the finish star, then Try it`,()=>{
+  const l=player(id);l.win('predict');
+  assert.equal(l.prevOff(),'true');assert.equal(l.step(-1),0);
+  const ends=l.lesson.chapters.slice(1).map(c=>c[0]),button=l.p.document.getElementById('play');
+  let offered=0;
+  for(const s of l.steps){assert.ok(!l.has('finish')||near(s,l.steps.at(-1)));assert.equal(l.step(1),s);assert.equal(l.prevOff(),'false');
+   if(button.textContent.startsWith('Next: ')){assert.ok(ends.some(e=>s<e&&s>e-.62));offered++}}
+  assert.equal(offered,ends.length,'Play offers the next chapter at every chapter end');
+  assert.ok(l.has('finish'));assert.ok(!l.lab());
+  for(const s of [...l.steps.slice(0,-1).reverse(),0])assert.equal(l.step(-1),s);
+  assert.equal(l.prevOff(),'true');
+  for(const s of l.steps)l.step(1);
+  l.step(1);assert.ok(l.lab(),'next after the last stop opens Try it');
+ });
+
+ test(`${id} stepping: it stops to ask before the answer shows, until the star is won`,()=>{
+  const l=player(id),q=l.lesson.quiz,seen=[];
+  while(!l.asking()&&!l.lab()){seen.push(l.at());l.step(1)}
+  assert.ok(l.asking());assert.equal(l.at(),q.at);assert.ok(seen.every(s=>s<q.at));assert.equal(l.playing(),false);
+  // skipped, then round again: it asks again, as playing does
+  l.seek(seen.at(-1));assert.ok(!l.asking());l.step(1);assert.ok(l.asking());
+  // dragging past doesn't ask
+  l.seek(q.at+1);assert.ok(!l.asking());assert.equal(l.at(),q.at+1);
+  l.win('predict');l.seek(seen.at(-1));l.step(1);assert.ok(!l.asking());assert.equal(l.at(),l.steps.find(s=>s>seen.at(-1)));
+ });
+}
+
+// What the screenshots showed: frames caught while the next thing was arriving
+test('a step never rests while a chapter clears the stage or a caption moves on',()=>{
+ const has=(steps,t)=>steps.some(s=>near(s,t));
+ const o=player('observer'),failed=o.lesson.frame(o.steps.filter(s=>s<31).at(-1));
+ assert.equal(failed.bad,1);assert.equal(failed.cross,1);
+ const s=player('strategy'),shop=s.lesson.frame(s.steps.filter(x=>x<32).at(-1));
+ assert.equal(shop.good,0);assert.equal(shop.bad,1);
+ assert.ok(has(s.steps,50.99),'before the caption for change 2, while Bike is highlighted');
+ const c=player('state').steps;
+ assert.ok(has(c,20.59),'before the caption for change 2');
+ assert.ok(!has(c,13.59)&&!has(c,45.59),'no second stop on the last chapter’s highlight under the next one’s caption');
+});
+
+test('stepping from the middle of a step finishes it, or goes back to the last stop before',()=>{
+ const l=player('observer');
+ l.seek(5.5);assert.ok(near(l.step(1),6.29));l.seek(5.5);assert.ok(near(l.step(-1),4.79));
+});
+
+// The quiz appears where the step buttons were, under a pointer that may still be clicking
+test('a quick second click on a step button can’t answer or skip the quiz',()=>{
+ const l=player('observer');while(!l.asking())l.step(1);
+ const [,options,line]=l.p.document.getElementById('ask').children,skip=line.children.at(-1),answer=options.children[0];
+ l.p.clock=200;answer.onclick();skip.onclick();assert.ok(l.asking());assert.ok(!answer.disabled);
+ l.p.clock=700;skip.onclick();assert.ok(!l.asking());
+});
+
+test('stepping while playing pauses first, and Play carries on from there',()=>{
+ const l=player('observer');
+ l.p.run('go(5.5,true)');l.p.run('loop(100)');assert.ok(l.playing());
+ const s=l.step(1);assert.equal(l.playing(),false);assert.equal(l.p.document.getElementById('play').textContent,'Play');
+ l.p.run('loop(200)');assert.equal(l.at(),s);
+ l.p.run('go(t,true);loop(300)');assert.ok(l.at()>s&&l.at()<s+.2);
+ l.seek(10.99);assert.equal(l.p.document.getElementById('play').textContent,'Next: What goes wrong');
+});
