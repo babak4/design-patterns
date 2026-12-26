@@ -1,0 +1,48 @@
+name: Test and publish
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: npm ci
+      - run: npm test
+      - name: Check the generated pages are up to date
+        run: npm run pages && git diff --exit-code
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency: pages
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect the site, without tests and tools
+        run: |
+          mkdir _site
+          cp index.html _site/
+          cp -r css js patterns games _site/
+          for page in */index.html; do
+            dir=$(dirname "$page")
+            case "$dir" in _site|preview) ;; *) mkdir -p "_site/$dir" && cp "$page" "_site/$dir/" ;; esac
+          done
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _site }
+      - id: deploy
+        uses: actions/deploy-pages@v4
