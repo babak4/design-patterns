@@ -113,4 +113,10 @@ function choice(box,title,opts,get,pick){
  opts.forEach((o,i)=>{const b=h('button',o);b.onclick=()=>{pick(i);sync()};s.append(b)});
  sync();box.append(g);
 }
+// Sandbox buttons that do something each time, rather than choose a setting
+function actions(box,title,opts,pick){
+ const g=h('div',null,'grp'),s=h('div',null,'seg act');g.append(h('span',title),s);
+ opts.forEach((o,i)=>{const b=h('button',o);b.type='button';b.onclick=()=>pick(i);s.append(b)});
+ box.append(g);
+}
 

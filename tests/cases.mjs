@@ -42,4 +42,18 @@ display,chart,fan,alarm=map(Device,'dcfa')`},
    {version:'bad',show:['bike','free','r1'],expect:'0'},   // the bug the lesson is about
    {version:'good',show:['r0'],expect:'4'},{version:'good',show:['r1'],expect:'12'},{version:'good',show:['bike','r3'],expect:'5'},
    {version:'good',show:['bike','free','r0'],expect:'0'},{version:'good',show:['bike','free','r1'],expect:'12'}]},
+ // What the green man shows after each call
+ state:{
+  setup:{js:'const log=[];',ts:'export {};const log:string[]=[];',py:'log=[]'},
+  wrap:{
+   js:s=>s.replace(/^(crossing\.\w+\(\));.*$/gm,'$1;log.push(crossing.man());')+"\nconsole.log(log.join(' '));",
+   ts:s=>s.replace(/^(crossing\.\w+\(\));.*$/gm,'$1;log.push(crossing.man());')+"\nconsole.log(log.join(' '));",
+   py:s=>s.replace(/^(crossing\.\w+\(\)).*$/gm,'$1; log.append(crossing.man())')+'\nprint(*log)'},
+  runs:[
+   {version:'bad',show:[],expect:'red green red'},
+   {version:'bad',show:['flash','t3'],expect:'red green flashing red'},
+   {version:'bad',show:['flash','hold','amb'],expect:'red green green green green'},   // the bug: green while held
+   {version:'good',show:[],expect:'red green red'},
+   {version:'good',show:['flash','t3'],expect:'red green flashing red'},
+   {version:'good',show:['flash','hold','amb'],expect:'red green red red red'}]},
 };

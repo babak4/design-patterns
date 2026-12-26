@@ -116,3 +116,65 @@ test('strategy game: the lines quoted in each detail add up to the lines charged
  });
  assert.ok(seen.has('refactor')&&seen.has('Write an Acme rule'));
 });
+
+test('state quiz: stops before the ambulance calls hold(), and asks what the green man does',()=>{
+ const l=LESSONS.state;assert.ok(l,'add patterns/state.js');const {quiz:q,cues,still,chapters,end,caps}=l;
+ assert.ok(q,'state needs a quiz');
+ assert.ok(still<q.at,'with reduced motion the lesson opens on this frame, so it mustn’t show the answer');
+ assert.equal(q.at,24.5);assert.deepEqual([...q.options],['Turn red','Stay green','Start flashing','It will crash']);assert.equal(q.answer,1);
+ assert.equal(q.text,'People are crossing when an ambulance calls hold(). What will the green man do?');
+ assert.equal(q.hint,'Which flags does hold() change? Which one does man() look at?');
+ assert.ok(q.right&&q.wrong);
+ assert.ok(!cues.filter(([at])=>at<=q.at).pop()[1].on?.length,'nothing is running when it stops');
+ assert.ok(cues.find(([at])=>at>q.at)[1].on.includes('h'),'hold() runs straight after');
+ assert.ok(caps.filter(([at])=>at<=q.at).every(([,c])=>!/still green|stays? (green|on)/i.test(c)),'no caption gives the answer away');
+ assert.deepEqual([...chapters.map(c=>c[0]),end],[0,12,32,45,62,62]);
+});
+
+test('state game, job 1: the busy crossing',()=>{
+ const g=GAMES.state;assert.ok(g,'add games/state.js');const [a]=g.jobs;
+ assert.equal(a.slack,10);
+ assert.deepEqual([...a.requests.map(q=>q.day)],['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday','Next Monday']);
+ assert.ok(a.requests.every(q=>q.text.startsWith('“')&&q.text.endsWith('”')&&q.hint));
+ assert.deepEqual([...g.nodes(a.start)],['Cars','Requested','Walk']);
+ assert.deepEqual([...each(g,a,false)],[10,17,9,13,9,7,8,12]);
+ assert.deepEqual([...each(g,a,true)],[7,5,3,6,9,2,3,5]);
+ assert.equal(effort(patchAll(g,a)),85);assert.equal(effort(refactorFirst(g,a)),62);assert.equal(effort(best(g,a)),62);assert.equal(target(g,a),72);
+ assert.equal(patchAll(g,a).patches,8);
+ assert.deepEqual([1,2,3].map(k=>[effort(refactorAt(g,a,k)),passed(g,a,refactorAt(g,a,k))]),[[62,true],[70,true],[86,false]]);
+ // the refactor costs more the longer it is left: lines, then states to test
+ let r=newRun(a);const cost=[];
+ for(const q of a.requests){
+  const o=choices(g,a,r).find(o=>o.refactor);cost.push([o.lines,o.tests]);
+  r=play(r,choices(g,a,r).filter(o=>!o.refactor&&!o.broke)[0]);
+ }
+ assert.deepEqual(cost,[[19,3],[23,4],[26,5],[27,5],[30,6],[33,6],[33,6],[34,6]]);
+});
+test('state game, job 2: the light switch',()=>{
+ const g=GAMES.state;assert.ok(g,'add games/state.js');const [,b]=g.jobs;
+ assert.equal(b.slack,4);assert.equal(g.core,'Crossing');assert.equal(b.core,'Lamp');
+ assert.deepEqual([...g.nodes(b.start)],['Off','On']);
+ assert.deepEqual([...each(g,b,false)],[3,3,2]);assert.deepEqual([...each(g,b,true)],[2,2,2]);
+ const o=choices(g,b,newRun(b)).find(o=>o.refactor);assert.deepEqual([o.lines,o.tests],[11,2]);
+ assert.equal(effort(patchAll(g,b)),8);assert.equal(effort(refactorFirst(g,b)),19);assert.equal(target(g,b),12);
+ assert.equal(patchAll(g,b).patches,2,'a second switch is not a patch on the lamp');
+});
+test('state game: every trap counts as broken',()=>{
+ const g=GAMES.state;assert.ok(g,'add games/state.js');const traps=new Set();
+ for(const [n,j] of g.jobs.entries())walk(g,j,run=>{
+  if(run.i>=j.requests.length)return;
+  for(const o of choices(g,j,run).filter(o=>o.broke)){
+   const after=play(run,o);assert.equal(after.broke,run.broke+1);assert.ok(!passed(g,j,after));
+   traps.add(`job ${n+1}, request ${run.i+1}, ${run.s.tidy?'State':'patching'}: ${effort(after)-effort(run)}`);
+  }
+ });
+ assert.deepEqual([...traps].sort(),['job 1, request 2, patching: 17','job 1, request 8, State: 5']);
+});
+test('state game: the lines quoted in each detail add up to the lines charged',()=>{
+ const g=GAMES.state;assert.ok(g,'add games/state.js');let seen=0;
+ for(const j of g.jobs)walk(g,j,run=>{
+  if(run.i>=j.requests.length)return;
+  for(const o of choices(g,j,run)){assert.equal(quoted(o.detail),o.lines,o.detail);seen++}
+ });
+ assert.ok(seen>100);
+});
