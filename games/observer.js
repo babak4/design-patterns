@@ -9,6 +9,8 @@ const add=(name,where)=>s=>s.tidy
 
 addGame('observer',{
  core:'Sensor',
+ nodes:s=>[...s.devices,...(s.office?['Office']:[])],
+ mark:c=>[0,1,2].forEach(k=>el('rect',{x:-54,y:4+k*14,width:108,height:8,rx:4,fill:HOT},c)),   // the list
  intro:'You look after the sensor code, and the requests keep coming. Patch it as you go, or stop and refactor to Observer. Every line you change costs 1 effort, and so does everything you have to test again. Take both jobs without breaking anything.',
  refactor:s=>({label:'Refactor to Observer first',detail:'Rewrite Sensor around a list, then come back to this request.',lines:10+2*s.devices.length,tests:s.devices.length,set:{tidy:true},
   result:'Sensor now keeps a list and names nobody. That was a big change. Now back to the request.'}),

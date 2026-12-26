@@ -54,7 +54,7 @@ function finish(){
 // Picture of the code: plasters pile up on the core each time it is patched
 let seen=new Set(),plasters=0;
 function scene(broke){
- const {s,patches}=G.run,box=$('scene'),v=$('sceneart'),nodes=[...s.devices,...(s.office?['Office']:[])],now=new Set(nodes);
+ const {s,patches}=G.run,box=$('scene'),v=$('sceneart'),nodes=G.game.nodes(s),now=new Set(nodes);
  box.className=broke?'broke':s.tidy?'tidy':'';v.replaceChildren();
  v.setAttribute('aria-label',`${G.game.core} with ${nodes.join(', ')}. ${s.tidy?'Refactored.':plural(patches,'patch').replace('patchs','patches')+'.'}`);
  const at=nodes.map((n,i)=>{const a=-Math.PI/2+(i+.5)*2*Math.PI/nodes.length;return[240+178*Math.cos(a),165+122*Math.sin(a)]});
@@ -63,7 +63,7 @@ function scene(broke){
   el('rect',{x:-50,y:-22,width:100,height:44,rx:12,fill:'#fff',stroke:INK,'stroke-width':4},q);el('text',{y:7,'text-anchor':'middle','font-size':20},q,n)});
  const c=el('g',{transform:`translate(240 165) rotate(${broke?-7:0})`},v);
  el('rect',{x:-78,y:-52,width:156,height:104,rx:18,fill:INK},c);const t=el('text',{y:s.tidy?-14:9,'text-anchor':'middle','font-size':28},c,G.game.core);t.style.fill='#fff';
- if(s.tidy)[0,1,2].forEach(k=>el('rect',{x:-54,y:4+k*14,width:108,height:8,rx:4,fill:HOT},c));
+ if(s.tidy)G.game.mark(c);
  [[-60,-40,-28],[58,38,-24],[56,-42,30],[-58,40,26],[0,-50,4],[4,50,-6],[-76,0,84]].slice(0,patches).forEach(([x,y,r],k)=>{
   const g=el('g',{transform:`translate(${x} ${y}) rotate(${r})`},c),q=el('g',{class:k>=plasters?'pop':''},g);
   el('rect',{x:-30,y:-10,width:60,height:20,rx:10,fill:EDIT,stroke:INK,'stroke-width':3},q);el('rect',{x:-9,y:-10,width:18,height:20,fill:'#fff',stroke:INK,'stroke-width':3},q)});

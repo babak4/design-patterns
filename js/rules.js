@@ -1,5 +1,7 @@
 // The rules of "Survive the change requests". No page code here, so the tests can run it directly.
 // Effort = lines changed + things to re-test. Each pattern's jobs live in games/.
+// A game also draws its own picture: nodes(state) lists the labels around the core,
+// and mark(box) draws what the core looks like once refactored.
 const GAMES={};
 const addGame=(id,g)=>GAMES[id]=g;
 const newRun=job=>({s:structuredClone(job.start),i:0,lines:0,tests:0,broke:0,patches:0,log:[]});

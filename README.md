@@ -31,7 +31,7 @@ npm test      # needs Node 22+ and Python 3
 ## Add a pattern
 
 1. Write `patterns/<id>.js`, using `patterns/strategy.js` as a guide. Add `quiz` for "Predict the break".
-2. Write `games/<id>.js` with two jobs: one where the pattern pays off, and one where it doesn't.
+2. Write `games/<id>.js` with two jobs: one where the pattern pays off, and one where it doesn't. Give it `nodes` and `mark`, which draw the game's picture.
 3. Add the pattern to `tests/cases.mjs`, with what each version should print.
 4. Set `ready:true` in `js/catalog.js` and run `npm run pages`.
 5. Run `npm test`.
