@@ -9,10 +9,12 @@ It's a static site: HTML, CSS and JavaScript, with no framework, bundler or serv
 ## Run it
 
 ```bash
-npm install   # only needed for the tests
-npm start     # http://localhost:5180 (uses Python's built-in web server)
-npm test      # needs Node 22+ and Python 3
+make install   # only needed for the tests
+make start     # http://localhost:5180 (uses Python's built-in web server)
+make test      # needs Node 22+ and Python 3
 ```
+
+Run `make` to see every target. Use `make start PORT=8000` if port 5180 is busy. The npm commands (`npm install`, `npm start`, `npm test`) still work.
 
 ## Where things are
 
