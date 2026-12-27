@@ -201,14 +201,14 @@ Proposed designs. Each needs a full design and approval before building.
 - Singleton doesn't fit the usual two jobs. `tests/site.test.mjs` expects job 1 to reward the pattern, so agree a different shape with Babak and adjust the test.
 - Finish with the Level 3 boss, and add these four to "Name that pattern".
 
-## Phase 8: Going public ⬜
+## Phase 8: Going public 🔶
 
 This can happen any time Babak chooses. It doesn't need all 12 patterns.
 
 | # | Step | Status |
 |---|---|---|
-| 8.1 | Set the commit email for this repo. The first two commits use different addresses, and both will be public. Babak chooses which one to show, or GitHub's `noreply` address, and whether to rewrite the two commits first. | ⬜ |
-| 8.2 | Babak creates the public repo and pushes, or approves Claude Code doing it | ⬜ |
+| 8.1 | Set the commit email for this repo. Babak chose GitHub's `noreply` address, and every earlier commit was changed to it before the first push. | ✅ |
+| 8.2 | Create the public repo and push. Babak approved Claude Code doing it. | ✅ |
 | 8.3 | In the repo settings, set Pages > Source to GitHub Actions | ⬜ |
 | 8.4 | Check that the workflow passes, and that its action versions are still supported | ⬜ |
 | 8.5 | Check the live site: home, each lesson, links between them, stars, phone width | ⬜ |
