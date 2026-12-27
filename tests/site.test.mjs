@@ -366,3 +366,27 @@ test('stepping while playing pauses first, and Play carries on from there',()=>{
  l.p.run('go(t,true);loop(300)');assert.ok(l.at()>s&&l.at()<s+.2);
  l.seek(10.99);assert.equal(l.p.document.getElementById('play').textContent,'Next: What goes wrong');
 });
+
+// Play the animation from x until it stops by itself
+const playFrom=(l,x)=>{l.p.clock=0;l.p.run(`go(${x},true)`);for(let ms=100;l.playing()&&ms<1e5;ms+=100)l.p.run(`loop(${ms})`);return l.at()};
+for(const id of Object.keys(LESSONS))test(`${id}: Play stops where the step buttons do at each chapter end`,()=>{
+ const l=player(id);l.win('predict');                                // so the quiz doesn't interrupt
+ const {chapters}=l.lesson,button=l.p.document.getElementById('play');
+ for(const [i,[end,next]] of chapters.slice(1).entries()){
+  const stop=l.steps.filter(s=>s<end).pop();
+  assert.ok(near(playFrom(l,chapters[i][0]),stop),`Play stopped at ${l.at()}, the steps at ${stop}`);
+  assert.equal(button.textContent,'Next: '+next);
+  // dragged or paused after the stop, there is nothing left worth playing
+  for(const x of [stop,(stop+end)/2,end-.01]){l.seek(x);assert.equal(button.textContent,'Next: '+next,`at ${x}`)}
+  l.seek(stop-.1);assert.equal(button.textContent,'Play');
+ }
+ assert.ok(l.has('finish'));
+});
+
+test('a highlight that starts just before a chapter ends is still played and stepped to',()=>{
+ const p=page('js/progress.js');
+ p.run("GAMES={};paint=()=>{};cur={id:'x',frame(){},end:20,chapters:[[0,'One'],[10,'Two'],[20,'Try it']],caps:[[0,'']],cues:[[0,{}],[9.7,{on:['a']}]]}");
+ assert.ok(near(p.run('stepsOf(cur)[0]'),9.69));assert.ok(near(p.run('stepsOf(cur)[1]'),9.99));
+ p.run('go(0,true);for(let ms=100;playing;ms+=100)loop(ms)');
+ assert.ok(near(p.run('t'),9.99));assert.equal(p.document.getElementById('play').textContent,'Next: Two');
+});

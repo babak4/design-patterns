@@ -63,7 +63,15 @@ const chapEnd=x=>{const c=cur.chapters.find(c=>c[0]>x+.001);return c?c[0]:cur.en
 const chapAt=x=>cur.chapters.filter(c=>c[0]<=x+.001).pop();
 // The last moments of a step or a chapter can already be getting ready for what comes next
 const LEAD=.6;
-const atStop=()=>{const e=chapEnd(t);return t>=e-.02||e<cur.end&&Math.abs(t-e+LEAD)<.001};   // where Play stops, or a step
+// When the code panel changes. Of two cues at the same moment, the later one shows.
+const changes=cues=>{
+ const live=cues.filter(([at],i)=>cues[i+1]?.[0]!==at);
+ return live.filter(([,c],i)=>!i||JSON.stringify(c)!==JSON.stringify(live[i-1][1])).map(c=>c[0]);
+};
+// Where the chapter ending at e comes to rest, for Play and the step buttons alike: LEAD early, as the stage is clearing
+// after that, unless a highlight starts then. The last chapter has nothing to clear it for.
+const restAt=(e,{cues,end})=>e<end&&!changes(cues).some(s=>s>e-LEAD&&s<e)?e-LEAD:e-.01;
+const atStop=()=>t>=restAt(chapEnd(t),cur)-.02;                      // at the chapter's rest, or past it
 const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 // Written only when it changes: WebKit drops a click if a button's text is replaced while it's held down
 function label(){
@@ -85,7 +93,7 @@ const marks=n=>{for(const b of $('chap').children)b.setAttribute('aria-current',
 function loop(now){
  const dt=Math.min(.1,Math.max(0,now-prev)/1000);prev=now;
  if(inLab){paint(cur.lab.frame(dt),cur.lab.cue());const c=cur.lab.say();if($('cap').textContent!==c)$('cap').textContent=c}   // aria-live: write only what's new
- else{if(!playing)return;const e=chapEnd(t)-.01,was=t,q=cur.quiz;t=Math.min(e,t+dt);if(t>=e){playing=false;if(chapEnd(t)==cur.end)win(cur.id,'finish')}
+ else{if(!playing)return;const e=restAt(chapEnd(t),cur),was=t,q=cur.quiz;t=Math.min(e,t+dt);if(t>=e){playing=false;if(chapEnd(t)==cur.end)win(cur.id,'finish')}
   if(q&&was<q.at&&t>=q.at&&!has(cur.id,'predict')){t=q.at;playing=false;draw();ask(q);return}
   draw();label()}
  raf=requestAnimationFrame(loop);
@@ -102,12 +110,9 @@ const seekTo=x=>go(x,false);
 // A step rests just before the code panel changes, so the highlighted lines and what they did show together.
 // Where a new caption or the end of a chapter is less than LEAD ahead, it rests before that instead,
 // as the frame would be showing the next thing already. One cue, one stop: chapter ends are always stops.
-function stepsOf({cues,caps,chapters,end}){
- const live=cues.filter(([at],i)=>cues[i+1]?.[0]!==at);          // of two at the same moment, the later one shows
- const starts=live.filter(([,c],i)=>!i||JSON.stringify(c)!==JSON.stringify(live[i-1][1])).map(c=>c[0]);
- const ends=chapters.slice(1).map(c=>c[0]);
- // the last chapter has nothing to clear the stage for
- const steps=ends.map(e=>e<end&&!starts.some(s=>s>e-LEAD&&s<e)?e-LEAD:e-.01);
+function stepsOf(lesson){
+ const {cues,caps,chapters,end}=lesson,starts=changes(cues),ends=chapters.slice(1).map(c=>c[0]);
+ const steps=ends.map(e=>restAt(e,lesson));
  starts.slice(1).forEach((next,i)=>{
   const from=starts[i];if(ends.some(e=>e>from&&e<=next))return;          // it had its stop at the chapter end
   const cap=caps.find(([at])=>at>from&&at<next&&at>next-LEAD-.001);
