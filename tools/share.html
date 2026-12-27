@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<!-- Draws one preview image for shared links, at 1200x630. ?id=observer draws a pattern, and no id draws the home page.
+     The pictures are saved in share/. See "Add a pattern" in the README. This page isn't published. -->
+<html lang="en"><head><meta charset="utf-8"><title>Preview image</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@700&display=block">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:1200px;height:630px;overflow:hidden}
+body{font:700 40px/1.25 "Familjen Grotesk",system-ui,sans-serif;color:#15131f;padding:72px}
+h1{letter-spacing:-.025em;line-height:1}
+svg{display:block}
+/* A pattern: words on the left, its icon on the right */
+.lesson{display:flex;align-items:center;gap:48px}
+.lesson .words{flex:0 0 580px}
+.lesson small{display:block;font-size:36px;margin-bottom:28px}
+.lesson h1{font-size:150px;margin-bottom:28px}
+.lesson p{font-size:44px;line-height:1.22;text-wrap:balance}
+.lesson svg{flex:1;min-width:0;height:420px}
+/* Home: the name, what the site does, and the first four icons */
+.home{background:#2450d8;color:#fff;display:flex;flex-direction:column;justify-content:space-between}
+.home h1{font-size:104px}
+.home p{margin-top:20px;font-size:38px;max-width:900px;text-wrap:balance}
+.home .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.home svg{width:100%;height:128px;border-radius:22px}
+</style></head><body>
+<script src="../js/catalog.js"></script>
+<script>
+const id=new URLSearchParams(location.search).get('id'),c=CATALOG.find(c=>c.id===id),body=document.body;
+const icon=c=>`<svg viewBox="0 0 300 150" style="background:${c.bg}"><g>${c.art}</g></svg>`;
+const label='Design patterns, animated';
+function draw(){
+ if(id&&!c){body.textContent=`There's no pattern called "${id}" in js/catalog.js.`;return}
+ if(!c){
+  body.className='home';
+  body.innerHTML=`<div><h1>Design patterns,<br>animated</h1><p>See what breaks without each one, then make the same change with it in place.</p></div>
+   <div class="tiles">${CATALOG.slice(0,4).map(icon).join('')}</div>`;
+  return;
+ }
+ body.className='lesson';body.style.background=c.bg;
+ body.innerHTML=`<div class="words"><small>${label}</small><h1>${c.name}</h1><p>${c.line}</p></div>${icon(c)}`;
+ // A long name gets smaller until its longest word fits, and the words stay clear of the top and bottom
+ const words=body.querySelector('.words'),h1=words.querySelector('h1');
+ for(let size=150;h1.scrollWidth>h1.clientWidth||words.offsetHeight>630-2*72;)h1.style.fontSize=--size+'px';
+ // Crop to the drawing, leaving room for its outlines, so every icon is as large as it can be
+ const svg=body.querySelector('svg'),b=svg.firstChild.getBBox();
+ svg.setAttribute('viewBox',`${b.x-8} ${b.y-8} ${b.width+16} ${b.height+16}`);
+}
+// Without the web font the picture would look wrong, so say so rather than draw it in another one
+const lost=()=>{body.textContent="Familjen Grotesk didn't load. Check your connection and make the image again."};
+document.fonts.load('700 100px "Familjen Grotesk"').then(f=>f.length?draw():lost(),lost);
+</script>
+</body></html>

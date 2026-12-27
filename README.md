@@ -27,6 +27,7 @@ Run `make` to see every target. Use `make start PORT=8000` if port 5180 is busy.
 | `js/rules.js` | Game rules, with no page code |
 | `js/game.js`, `js/progress.js`, `js/app.js` | Game screen, stars, page layout |
 | `tools/pages.mjs` | Writes `index.html` and one page per pattern |
+| `tools/share.html`, `share/` | Draws the preview images for shared links, and holds them |
 | `docs/` | The product spec (`PRD.md`) and the implementation plan (`PLAN.md`) |
 | `tests/` | Runs every code example in every language, and checks the games can be won and lost as intended |
 
@@ -36,7 +37,22 @@ Run `make` to see every target. Use `make start PORT=8000` if port 5180 is busy.
 2. Write `games/<id>.js` with two jobs: one where the pattern pays off, and one where it doesn't. Give it `nodes` and `mark`, which draw the game's picture.
 3. Add the pattern to `tests/cases.mjs`, with what each version should print.
 4. Set `ready:true` in `js/catalog.js` and run `npm run pages`.
-5. Run `npm test`.
+5. Make its preview image, `share/<id>.png`, [as below](#preview-images).
+6. Run `npm test`.
+
+## Preview images
+
+Each page has a 1200×630 picture that shows when someone shares its link. `tools/share.html` draws it from `js/catalog.js`, and headless Chrome saves it. From the top folder:
+
+```bash
+CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"   # or any Chrome or Chromium
+"$CHROME" --headless --hide-scrollbars --force-device-scale-factor=1 --window-size=1200,630 \
+  --virtual-time-budget=10000 --screenshot="$PWD/share/observer.png" "file://$PWD/tools/share.html?id=observer"
+```
+
+For the home page, save to `share/home.png` and leave off `?id=observer`. `--virtual-time-budget` makes Chrome wait for the web font, so you need to be online. Look at the picture before you commit it, full size and about 400px wide.
+
+Make an image again if its pattern's name, line, colour or icon changes. The home image shows the first four icons.
 
 ## Add a language
 

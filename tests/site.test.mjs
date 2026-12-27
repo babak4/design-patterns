@@ -10,6 +10,20 @@ for(const c of CATALOG.filter(c=>c.ready)){
   for(const lang of ['js','ts','py']){assert.ok(l.code.bad[lang]);assert.ok(l.code.good[lang]);assert.ok(l.note[lang])}
  });
 }
+// Shared links: chat apps and social sites fetch the image by its full address
+const SITE='https://babak4.github.io/design-patterns/';
+for(const [name,file] of [['home','index.html'],...CATALOG.filter(c=>c.ready).map(c=>[c.id,`${c.id}/index.html`])]){
+ test(`${name} has a 1200x630 preview image, and its page points at it`,()=>{
+  const png=path.join(root,'share',`${name}.png`);
+  assert.ok(fs.existsSync(png),`share/${name}.png is missing: see "Add a pattern" in the README`);
+  const head=fs.readFileSync(png).subarray(0,24);
+  assert.equal(head.subarray(0,8).toString('hex'),'89504e470d0a1a0a','a PNG');
+  assert.equal(head.subarray(12,16).toString(),'IHDR');
+  assert.deepEqual([head.readUInt32BE(16),head.readUInt32BE(20)],[1200,630]);
+  const metas=[...read(file).matchAll(/<meta property="og:image" content="([^"]*)">/g)].map(m=>m[1]);
+  assert.deepEqual(metas,[`${SITE}share/${name}.png`],'run npm run pages');
+ });
+}
 for(const [id,g] of Object.entries(GAMES)){
  const show=r=>`${effort(r)} effort, ${r.broke} broken`;
  test(`${id} game: job 1 rewards the pattern, job 2 rewards leaving it out`,t=>{
