@@ -67,17 +67,18 @@ function scrollFor(marks,now,view,max){
 // Beside the animation the panel gets the room left below the header, so all of it, note included, is on screen before
 // any scrolling. Measured when a lesson opens and when the window changes size, never while it plays.
 const fit=()=>{const play=document.querySelector('.play');play.style.setProperty('--above',play.getBoundingClientRect().top+scrollY+'px')};
-// Moves the panel, never the page, and only when the highlight changes, so reading by hand isn't fought.
+// Moves the panel, never the page, and only when the highlight changes, or the room for code does, so reading by hand
+// isn't fought. A sideways scroll bar and a longer note both take height from the code.
 // `again` looks once more at the same highlight, for when the window changes size.
 let onScreen=null,followed=[];
 function follow(cue,again){
  const code=$('code'),lines=[...code.firstChild.children],marked=lines.filter(s=>s.className=='on'||s.className=='edit');
  const file=[cur.id,lang,cue.code].join(),mark=marked.map(s=>lines.indexOf(s)+s.className).join();
- const other=file!==followed[0];if(!other&&mark===followed[1]&&!again)return;followed=[file,mark];
+ const other=file!==followed[0],view=code.clientHeight;if(!other&&mark===followed[1]&&view===followed[2]&&!again)return;followed=[file,mark,view];
  if(!marked.length&&!other)return;
  const marks=marked.map(s=>({top:s.offsetTop,bottom:s.offsetTop+s.offsetHeight,on:s.className=='on'}));
  // with nothing highlighted, a different program starts at its top
- const top=marks.length?scrollFor(marks,code.scrollTop,code.clientHeight,code.scrollHeight-code.clientHeight):0;
+ const top=marks.length?scrollFor(marks,code.scrollTop,view,code.scrollHeight-view):0;
  code.scrollTo({top,behavior:calm()?'auto':'smooth'});
 }
 function showCode(cue){

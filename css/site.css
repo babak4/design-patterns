@@ -40,10 +40,21 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-he
 #lab{display:flex;flex-wrap:wrap;gap:14px 24px}
 #lab label,#lab .grp>span{display:block;margin-bottom:4px}
 aside{background:var(--ink);border-radius:18px;padding:16px 0 0;overflow:hidden;align-self:start}
-#code{position:relative;margin:0;overflow:auto;overflow-anchor:none;font:500 13.5px/1.6 "JetBrains Mono",monospace;padding-bottom:12px;min-height:var(--room,0)}
+#code{position:relative;margin:0;overflow:auto;overflow-anchor:none;font:500 13.5px/1.6 "JetBrains Mono",monospace;display:flex;flex-direction:column;height:var(--room,auto)}
+/* The gap under the last line gives way first, so nothing scrolls, and no bar shows, while every line fits.
+   A sideways bar takes the gap's place, so it doesn't change the panel's size. */
+#code::after{content:"";flex:0 1 12px}
+/* A bar shows whenever some code is out of view, even where the system hides scrollbars until you scroll */
+#code::-webkit-scrollbar{width:12px;height:12px}
+#code::-webkit-scrollbar-track,#code::-webkit-scrollbar-corner{background:#3a374d}
+#code::-webkit-scrollbar-thumb{background:#b4b0c6;border:2px solid #3a374d;border-radius:6px;min-width:44px;min-height:44px}
+#code::-webkit-scrollbar-thumb:hover{background:#fff}
+/* Chromium drops the rules above if it sees scrollbar-color, so only other browsers get it */
+@supports not selector(::-webkit-scrollbar){#code{scrollbar-color:#b4b0c6 #3a374d}}
 #code:focus-visible{outline-offset:-3px;border-radius:0}
-#code .in{min-width:max-content}
-#code span{display:block;padding:0 20px;min-height:1.6em;white-space:pre;color:#c9c6d8}
+#code .in{flex:none;min-width:max-content}
+/* Little padding on the right, so a sideways bar means text is cut off, not just space */
+#code span{display:block;padding:0 4px 0 20px;min-height:1.6em;white-space:pre;color:#c9c6d8}
 #code .file{color:#fff;font-weight:500;background:#2a273a;padding-block:4px;margin-bottom:6px}
 #code .file:not(:first-child){margin-top:10px}
 #code .on{background:var(--hot);color:var(--ink)}#code .edit{background:var(--edit);color:var(--ink)}

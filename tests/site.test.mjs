@@ -450,6 +450,12 @@ test('the code panel follows the highlight, and leaves reading by hand alone unt
  show({code:'a',edit:['l46'],on:['l50']});assert.ok(shows(46)&&shows(50),'near enough for both');
  show({code:'a',on:['l40']});show({code:'b'});assert.equal(code.scrollTop,0,'other code starts at its top');
 });
+// A sideways scroll bar, or a longer note, takes height from the panel while the same lines stay highlighted
+test('the code panel looks again when it loses height, even if the highlight is the same',()=>{
+ const {code,show}=panel(),shows=i=>code.scrollTop<=i*20&&code.scrollTop+code.clientHeight>=i*20+20;
+ show({code:'a',on:['l20','l27']});assert.ok(shows(20)&&shows(27));
+ code.clientHeight=176;show({code:'a',on:['l20','l27'],touch:'A note'});assert.ok(shows(20)&&shows(27),'the last one isn’t left under the bar');
+});
 test('the code panel jumps without animation when motion is reduced, and follows a change of language',()=>{
  const {p,code,show,moves}=panel(true);
  assert.deepEqual(show({code:'a',on:['l40']}).map(m=>m[1]),['auto']);
