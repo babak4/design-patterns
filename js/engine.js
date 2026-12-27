@@ -41,10 +41,31 @@ const codeLines=cue=>cur.code[cue.code][lang].trim().split('\n').map(raw=>{
  if(tags.some(g=>g[0]=='+'&&!show.includes(g.slice(1))||g[0]=='-'&&show.includes(g.slice(1))||cue.hide?.includes(g)))return null;
  return{text:(cue.swap||[]).reduce((s,[a,b])=>s.replace(a,b),text.trimEnd()),tags};
 }).filter(Boolean);
-// Reserve room for the longest version, so the page doesn't jump as code comes and goes
-const reserve=()=>{$('code').style.minHeight=Math.max(...cur.cues.map(([,c])=>codeLines(c).reduce((n,l)=>n+(l.file?45:21.6),12)))+'px'};
+// Reserve room for the longest version, so the page doesn't jump as code comes and goes.
+// The stylesheet uses it, as a panel beside the animation is also held to the window's height.
+const reserve=()=>{$('code').style.setProperty('--room',Math.max(...cur.cues.map(([,c])=>codeLines(c).reduce((n,l)=>n+(l.file?45:21.6),12)))+'px')};
+// Where to scroll so that the lines from top to bottom show, in a panel `view` high that is scrolled to `now` and can
+// scroll as far as `max`. It stays put if they're comfortably in view. If they can't all fit, the first ones show.
+function scrollFor(top,bottom,now,view,max){
+ const spare=view-(bottom-top),fits=spare>=0,room=fits?Math.min(44,spare/2):44;    // room to leave at the edges
+ if(fits&&(top-now>=room||now<=0)&&(now+view-bottom>=room||now>=max))return now;
+ return clamp(top-(fits?Math.max(room,spare/3):room),0,Math.max(0,max));
+}
+// Moves the panel, never the page, and only when the highlight changes, so reading by hand isn't fought.
+// `again` looks once more at the same highlight, for when the window changes size.
+let onScreen=null,followed=[];
+function follow(cue,again){
+ const code=$('code'),lines=[...code.firstChild.children],marked=lines.filter(s=>s.className=='on'||s.className=='edit');
+ const file=[cur.id,lang,cue.code].join(),mark=marked.map(s=>lines.indexOf(s)).join();
+ const other=file!==followed[0];if(!other&&mark===followed[1]&&!again)return;followed=[file,mark];
+ if(!marked.length&&!other)return;
+ const last=marked[marked.length-1];
+ // with nothing highlighted, a different program starts at its top
+ const top=last?scrollFor(marked[0].offsetTop,last.offsetTop+last.offsetHeight,code.scrollTop,code.clientHeight,code.scrollHeight-code.clientHeight):0;
+ code.scrollTo({top,behavior:calm()?'auto':'smooth'});
+}
 function showCode(cue){
- const key=JSON.stringify([cue,lang]);if(key===lastCode)return;lastCode=key;
+ const key=JSON.stringify([cue,lang]);if(key===lastCode)return;lastCode=key;onScreen=cue;
  const on=cue.on||[],edit=cue.edit||[],box=h('div',null,'in');
  for(const {file,text,tags} of codeLines(cue)){
   if(file){box.append(h('span',file,'file'));continue}
@@ -55,6 +76,7 @@ function showCode(cue){
  $('code').replaceChildren(box);
  $('touch').textContent=cue.touch||'Imports are left out to keep the examples short.';
  $('touch').className=cue.touch?'edit':'';
+ follow(cue);
 }
 
 // ---------- Player ----------

@@ -390,3 +390,49 @@ test('a highlight that starts just before a chapter ends is still played and ste
  p.run('go(0,true);for(let ms=100;playing;ms+=100)loop(ms)');
  assert.ok(near(p.run('t'),9.99));assert.equal(p.document.getElementById('play').textContent,'Next: Two');
 });
+
+test('the code panel scrolls only as far as it has to, to show the highlighted lines',()=>{
+ const f=page().run('scrollFor');        // (first line's top, last line's bottom, scrolled to, panel height, furthest it scrolls)
+ assert.equal(f(300,320,200,400,1000),200,'comfortably in view, so it stays');
+ assert.equal(f(0,20,0,400,1000),0,'no room to ask for above the first line');
+ assert.equal(f(1380,1400,1000,400,1000),1000,'nor below the last');
+ assert.equal(f(600,640,0,400,1000),480,'further down: a third of the spare room goes above');
+ assert.equal(f(300,320,600,400,1000),300-380/3,'back up');
+ for(const [top,bottom] of [[580,620],[180,220],[590,610]])assert.notEqual(f(top,bottom,200,400,1000),200,`${top} is at an edge, or past it`);
+ assert.equal(f(300,690,0,400,1000),295,'only just fits, so it all shows');
+ assert.equal(f(300,900,0,400,1000),256,'more than fits, so the first lines show');
+ assert.equal(f(300,900,256,400,1000),256);
+ assert.equal(f(980,1000,0,400,600),600,'never past the end');
+ assert.equal(f(300,320,0,400,0),0,'nothing to scroll');
+});
+
+// The code panel without a browser: 20px lines in a panel 200px high
+const panel=(reduced=false)=>{
+ const p=page(),code=p.document.getElementById('code'),moves=[];
+ p.matchMedia=()=>({matches:reduced});
+ Object.assign(code,{clientHeight:200,scrollTop:0,scrollTo({top,behavior}){code.scrollTop=top;moves.push([top,behavior])},
+  replaceChildren(box){code.children=[box];box.children.forEach((s,i)=>Object.assign(s,{offsetTop:i*20,offsetHeight:20}));code.scrollHeight=box.children.length*20}});
+ const lines=Array.from({length:60},(_,i)=>`line ${i} § l${i}`).join('\n');
+ p.lines=lines;p.run("cur={id:'x',code:{a:{js:lines,py:lines},b:{js:lines,py:lines}}}");
+ const show=cue=>{p.cue=cue;p.run('showCode(cue)');return moves.splice(0)};
+ return{p,code,moves,show};
+};
+test('the code panel follows the highlight, and leaves reading by hand alone until it changes',()=>{
+ const {code,show}=panel();
+ assert.deepEqual(show({code:'a',on:['l40']}).map(m=>m[1]),['smooth']);
+ const at=code.scrollTop;assert.ok(at<800&&at+200>820,'line 40 shows');
+ code.scrollTop=0;
+ assert.deepEqual(show({code:'a',on:['l40'],touch:'A note'}),[],'same highlight');
+ assert.equal(code.scrollTop,0);
+ show({code:'a'});assert.equal(code.scrollTop,0,'nothing highlighted');
+ show({code:'a',on:['l40']});assert.equal(code.scrollTop,at,'highlighted again');
+ show({code:'a',edit:['l2'],on:['l50']});assert.equal(code.scrollTop,0,'too far apart to fit, so the first shows');
+ show({code:'a',on:['l40']});show({code:'b'});assert.equal(code.scrollTop,0,'other code starts at its top');
+});
+test('the code panel jumps without animation when motion is reduced, and follows a change of language',()=>{
+ const {p,code,show,moves}=panel(true);
+ assert.deepEqual(show({code:'a',on:['l40']}).map(m=>m[1]),['auto']);
+ code.scrollTop=0;p.run("lang='py';showCode(cue)");assert.equal(moves.length,1);assert.ok(code.scrollTop>600);
+ // after the window changes size, it looks again
+ code.scrollTop=0;p.run('follow(cue,true)');assert.ok(code.scrollTop>600);
+});

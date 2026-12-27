@@ -40,7 +40,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-he
 #lab{display:flex;flex-wrap:wrap;gap:14px 24px}
 #lab label,#lab .grp>span{display:block;margin-bottom:4px}
 aside{background:var(--ink);border-radius:18px;padding:16px 0 0;overflow:hidden;align-self:start}
-#code{margin:0;overflow-x:auto;font:500 13.5px/1.6 "JetBrains Mono",monospace;padding-bottom:12px}
+#code{position:relative;margin:0;overflow:auto;overflow-anchor:none;font:500 13.5px/1.6 "JetBrains Mono",monospace;padding-bottom:12px;min-height:var(--room,0)}
+#code:focus-visible{outline-offset:-3px;border-radius:0}
 #code .in{min-width:max-content}
 #code span{display:block;padding:0 20px;min-height:1.6em;white-space:pre;color:#c9c6d8}
 #code .file{color:#fff;font-weight:500;background:#2a273a;padding-block:4px;margin-bottom:6px}
@@ -48,7 +49,16 @@ aside{background:var(--ink);border-radius:18px;padding:16px 0 0;overflow:hidden;
 #code .on{background:var(--hot);color:var(--ink)}#code .edit{background:var(--edit);color:var(--ink)}
 #touch{margin:0;padding:12px 20px;background:#2a273a;min-height:50px;font-size:16px}
 #touch.edit{background:var(--edit);color:var(--ink);font-weight:700}
-@media(min-width:1000px){.play{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}}
+@media(min-width:1000px){
+ .play{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+ /* Beside the animation, the panel is no taller than the window and stays in view. The code scrolls, above the note. */
+ aside{position:sticky;top:12px;max-height:calc(100vh - 24px);display:flex;flex-direction:column}
+ #code{flex:0 1 var(--room,auto);min-height:0;
+  /* A glow at an edge means there's more code that way. The plain covers scroll with the code and hide it at the ends. */
+  background:linear-gradient(var(--ink) 40%,#15131f00) top/100% 36px no-repeat local,linear-gradient(#15131f00,var(--ink) 60%) bottom/100% 36px no-repeat local,
+   linear-gradient(#ffffff45,#fff0) top/100% 16px no-repeat,linear-gradient(#fff0,#ffffff45) bottom/100% 16px no-repeat}
+ #touch{flex:none}
+}
 .sum{margin-top:44px}
 .rows{margin:18px 0 0;display:grid;gap:4px}
 .rows>div{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.1fr) minmax(0,1.1fr);gap:4px}

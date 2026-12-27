@@ -23,7 +23,7 @@ $('app').innerHTML=`
     <div class="steps"><button id="prevstep" class="step" type="button" aria-label="Previous step" title="Previous step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6v12M18 6l-8 6 8 6z"/></svg></button><button id="nextstep" class="step" type="button" aria-label="Next step" title="Next step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6v12M6 6l8 6-8 6z"/></svg></button></div>
     <button id="play">Play</button><input id="seek" type="range" min="0" step="0.01" value="0" aria-label="Position in the animation"></div>
    <div id="ask" hidden></div><div id="lab" hidden></div></section>
-  <aside aria-label="Example code"><pre id="code"></pre><p id="touch"></p></aside>
+  <aside aria-label="Example code"><pre id="code" tabindex="0" role="group" aria-label="Code"></pre><p id="touch"></p></aside>
  </div>
  <section class="sum"><h2 id="sumh"></h2><div class="rows" id="rows"></div></section>
  <section class="challenge" id="challenge" hidden><h2>Survive the change requests</h2><p id="intro"></p>
@@ -49,7 +49,7 @@ function home(){
 }
 function build(){narrow=innerWidth<640;$('stage').replaceChildren();cur.build($('stage'),narrow)}
 function open(id){
- cancelAnimationFrame(raf);playing=false;cur=LESSONS[id]||null;lastCode='';
+ cancelAnimationFrame(raf);playing=false;cur=LESSONS[id]||null;lastCode='';followed=[];
  $('home').hidden=!!cur;$('lesson').hidden=!cur;scrollTo(0,0);
  if(ONE_PAGE)document.title=cur?cur.name+' pattern':'Design patterns, animated';
  if(!cur){inLab=false;document.body.style.setProperty('--g','#2450d8');home();return}
@@ -71,7 +71,11 @@ $('play').onclick=()=>{if(playing){playing=false;label()}else if(atStop())go(cha
 $('seek').oninput=e=>go(+e.target.value,false);
 $('prevstep').onclick=()=>step(-1);$('nextstep').onclick=()=>step(1);
 $('goals').onclick=e=>{if(e.target.closest('[data-jump]')){e.preventDefault();$('challenge').scrollIntoView({behavior:calm()?'auto':'smooth'})}};
-addEventListener('resize',()=>{if(cur&&(innerWidth<640)!==narrow){build();draw()}});
+addEventListener('resize',()=>{
+ if(!cur)return;
+ if((innerWidth<640)!==narrow){build();draw()}
+ if(onScreen)follow(onScreen,true);
+});
 const route=()=>open(document.body.dataset.pattern||location.hash.slice(1));
 if(ONE_PAGE)addEventListener('hashchange',route);
 addEventListener('pageshow',e=>{if(e.persisted&&!cur){try{stars=JSON.parse(localStorage.getItem('patterns-stars'))||{}}catch{}home()}});
