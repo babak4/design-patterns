@@ -37,7 +37,9 @@ ${['js/catalog.js','js/rules.js','js/engine.js','js/progress.js','js/game.js',..
 </body></html>
 `;
 const write=(f,s)=>{fs.mkdirSync(path.dirname(path.join(root,f)),{recursive:true});fs.writeFileSync(path.join(root,f),s);console.log('wrote',f)};
-const about='Twelve design patterns, each as a short interactive animation. See what breaks without the pattern, make the same change with it, then play the challenge. Examples in JavaScript, TypeScript and Python.';
+const count=['No','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve'][ready.length]??ready.length;
+const soFar=ready.length<ctx.CATALOG.length?`${count} lessons so far, with more on the way.`:`${count} lessons.`;
+const about=`Design patterns as short interactive animations. See what breaks without each one, make the same change with it in place, then play the challenge. ${soFar} Examples in JavaScript, TypeScript and Python.`;
 if(process.argv.includes('--preview'))write('preview/index.html',page({title:'Design patterns, animated',text:about,lessons:ready.map(c=>c.id),preview:true}));
 else{
  write('index.html',page({title:'Design patterns, animated',text:about,
