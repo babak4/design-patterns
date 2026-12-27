@@ -42,26 +42,42 @@ const codeLines=cue=>cur.code[cue.code][lang].trim().split('\n').map(raw=>{
  return{text:(cue.swap||[]).reduce((s,[a,b])=>s.replace(a,b),text.trimEnd()),tags};
 }).filter(Boolean);
 // Reserve room for the longest version, so the page doesn't jump as code comes and goes.
-// The stylesheet uses it, as a panel beside the animation is also held to the window's height.
+// The stylesheet uses it, as a panel beside the animation is also held to a height that fits the window.
 const reserve=()=>{$('code').style.setProperty('--room',Math.max(...cur.cues.map(([,c])=>codeLines(c).reduce((n,l)=>n+(l.file?45:21.6),12)))+'px')};
-// Where to scroll so that the lines from top to bottom show, in a panel `view` high that is scrolled to `now` and can
-// scroll as far as `max`. It stays put if they're comfortably in view. If they can't all fit, the first ones show.
-function scrollFor(top,bottom,now,view,max){
+// The stretch of code to show in a panel `view` high: all the highlighted lines, if they fit. If not, what is running
+// matters most, so it starts at the first running line, or the first edited one when nothing runs, and takes in whatever
+// else fits with it: the other running lines first, then the nearest edits.
+function stretch(marks,view){
+ const first=marks.find(m=>m.on)||marks[0],far=m=>Math.abs(m.top-first.top);
+ let {top,bottom}=first;
+ for(const m of [...marks].sort((a,b)=>b.on-a.on||far(a)-far(b))){
+  const from=Math.min(top,m.top),to=Math.max(bottom,m.bottom);
+  if(to-from<=view){top=from;bottom=to}
+ }
+ return[top,bottom];
+}
+// Where to scroll to show it, in a panel that is scrolled to `now` and can scroll as far as `max`.
+// It stays put if that stretch is comfortably in view already.
+function scrollFor(marks,now,view,max){
+ const [top,bottom]=stretch(marks,view);
  const spare=view-(bottom-top),fits=spare>=0,room=fits?Math.min(44,spare/2):44;    // room to leave at the edges
  if(fits&&(top-now>=room||now<=0)&&(now+view-bottom>=room||now>=max))return now;
  return clamp(top-(fits?Math.max(room,spare/3):room),0,Math.max(0,max));
 }
+// Beside the animation the panel gets the room left below the header, so all of it, note included, is on screen before
+// any scrolling. Measured when a lesson opens and when the window changes size, never while it plays.
+const fit=()=>{const play=document.querySelector('.play');play.style.setProperty('--above',play.getBoundingClientRect().top+scrollY+'px')};
 // Moves the panel, never the page, and only when the highlight changes, so reading by hand isn't fought.
 // `again` looks once more at the same highlight, for when the window changes size.
 let onScreen=null,followed=[];
 function follow(cue,again){
  const code=$('code'),lines=[...code.firstChild.children],marked=lines.filter(s=>s.className=='on'||s.className=='edit');
- const file=[cur.id,lang,cue.code].join(),mark=marked.map(s=>lines.indexOf(s)).join();
+ const file=[cur.id,lang,cue.code].join(),mark=marked.map(s=>lines.indexOf(s)+s.className).join();
  const other=file!==followed[0];if(!other&&mark===followed[1]&&!again)return;followed=[file,mark];
  if(!marked.length&&!other)return;
- const last=marked[marked.length-1];
+ const marks=marked.map(s=>({top:s.offsetTop,bottom:s.offsetTop+s.offsetHeight,on:s.className=='on'}));
  // with nothing highlighted, a different program starts at its top
- const top=last?scrollFor(marked[0].offsetTop,last.offsetTop+last.offsetHeight,code.scrollTop,code.clientHeight,code.scrollHeight-code.clientHeight):0;
+ const top=marks.length?scrollFor(marks,code.scrollTop,code.clientHeight,code.scrollHeight-code.clientHeight):0;
  code.scrollTo({top,behavior:calm()?'auto':'smooth'});
 }
 function showCode(cue){

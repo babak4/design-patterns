@@ -58,7 +58,7 @@ function open(id){
  $('sumh').textContent=`The same changes, with and without ${cur.name}`;
  const row=(c,a,b,k)=>{const d=h('div',null,k),A=h('p',a,'a'),B=h('p',b,'b');A.dataset.l='Without';B.dataset.l=`With ${cur.name}`;d.append(h('p',c,'c'),A,B);return d};
  $('rows').replaceChildren(row('What you need to do','Without the pattern',`With ${cur.name}`,'h'),...cur.compare.map(r=>row(...r)));
- tips();drawGoals();startGame(id);
+ tips();drawGoals();startGame(id);fit();
  const n=ready[(ready.indexOf(id)+1)%ready.length];
  $('nxt').href=link(n);$('nxt').textContent='Go to '+CATALOG.find(c=>c.id==n).name;
  reserve();build();go(calm()?cur.still:0,!calm());
@@ -71,11 +71,12 @@ $('play').onclick=()=>{if(playing){playing=false;label()}else if(atStop())go(cha
 $('seek').oninput=e=>go(+e.target.value,false);
 $('prevstep').onclick=()=>step(-1);$('nextstep').onclick=()=>step(1);
 $('goals').onclick=e=>{if(e.target.closest('[data-jump]')){e.preventDefault();$('challenge').scrollIntoView({behavior:calm()?'auto':'smooth'})}};
+const refit=()=>{if(!cur)return;fit();if(onScreen)follow(onScreen,true)};
 addEventListener('resize',()=>{
- if(!cur)return;
- if((innerWidth<640)!==narrow){build();draw()}
- if(onScreen)follow(onScreen,true);
+ if(cur&&(innerWidth<640)!==narrow){build();draw()}
+ refit();
 });
+document.fonts?.ready.then(refit);                                    // the web fonts can change where the header wraps
 const route=()=>open(document.body.dataset.pattern||location.hash.slice(1));
 if(ONE_PAGE)addEventListener('hashchange',route);
 addEventListener('pageshow',e=>{if(e.persisted&&!cur){try{stars=JSON.parse(localStorage.getItem('patterns-stars'))||{}}catch{}home()}});

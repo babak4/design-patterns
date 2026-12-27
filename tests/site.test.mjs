@@ -391,19 +391,37 @@ test('a highlight that starts just before a chapter ends is still played and ste
  assert.ok(near(p.run('t'),9.99));assert.equal(p.document.getElementById('play').textContent,'Next: Two');
 });
 
+// A highlighted line: running (yellow) unless it says it was edited (pink)
+const run=(top,height=20)=>({top,bottom:top+height,on:true}),edited=top=>({top,bottom:top+20,on:false});
 test('the code panel scrolls only as far as it has to, to show the highlighted lines',()=>{
- const f=page().run('scrollFor');        // (first line's top, last line's bottom, scrolled to, panel height, furthest it scrolls)
- assert.equal(f(300,320,200,400,1000),200,'comfortably in view, so it stays');
- assert.equal(f(0,20,0,400,1000),0,'no room to ask for above the first line');
- assert.equal(f(1380,1400,1000,400,1000),1000,'nor below the last');
- assert.equal(f(600,640,0,400,1000),480,'further down: a third of the spare room goes above');
- assert.equal(f(300,320,600,400,1000),300-380/3,'back up');
- for(const [top,bottom] of [[580,620],[180,220],[590,610]])assert.notEqual(f(top,bottom,200,400,1000),200,`${top} is at an edge, or past it`);
- assert.equal(f(300,690,0,400,1000),295,'only just fits, so it all shows');
- assert.equal(f(300,900,0,400,1000),256,'more than fits, so the first lines show');
- assert.equal(f(300,900,256,400,1000),256);
- assert.equal(f(980,1000,0,400,600),600,'never past the end');
- assert.equal(f(300,320,0,400,0),0,'nothing to scroll');
+ const f=page().run('scrollFor');        // (highlighted lines, scrolled to, panel height, furthest it scrolls)
+ assert.equal(f([run(300)],200,400,1000),200,'comfortably in view, so it stays');
+ assert.equal(f([run(0)],0,400,1000),0,'no room to ask for above the first line');
+ assert.equal(f([run(1380)],1000,400,1000),1000,'nor below the last');
+ assert.equal(f([run(600,40)],0,400,1000),480,'further down: a third of the spare room goes above');
+ assert.equal(f([run(300)],600,400,1000),300-380/3,'back up');
+ for(const [top,height] of [[580,40],[180,40],[590,20]])assert.notEqual(f([run(top,height)],200,400,1000),200,`${top} is at an edge, or past it`);
+ assert.equal(f([run(300,390)],0,400,1000),295,'only just fits, so it all shows');
+ assert.equal(f([run(300,600)],0,400,1000),256,'more than fits, so its start shows');
+ assert.equal(f([run(300,600)],256,400,1000),256);
+ assert.equal(f([run(980)],0,400,600),600,'never past the end');
+ assert.equal(f([run(300)],0,400,0),0,'nothing to scroll');
+ assert.equal(f([edited(300),run(500)],0,400,1000),240,'all of them fit, so all show');
+});
+test('when the highlighted lines can’t all fit, what is running comes first',()=>{
+ const f=page().run('scrollFor');
+ assert.equal(f([edited(0),run(800),run(820)],0,400,1000),680,'the running lines, not the edit above them');
+ assert.equal(f([edited(0),edited(600),run(800),edited(1300)],0,1000/2.5,2000),540,'and the edit near them that fits too');
+ assert.equal(f([edited(200),run(500),run(800)],0,400,1000),460,'running lines stay together before an edit joins them');
+ assert.equal(f([run(300),run(1200)],900,400,2000),300-380/3,'running lines too far apart: the first');
+ assert.equal(f([edited(500),edited(1300)],0,400,2000),500-380/3,'nothing running: the first edit');
+});
+
+// Before any scrolling the panel starts below the header, and its end and note have to be on screen
+test('the panel is told how much of the page is above it, wherever the page is scrolled to',()=>{
+ const p=page(),play=p.document.querySelector('.play'),set={};
+ play.style.setProperty=(k,v)=>{set[k]=v};play.getBoundingClientRect=()=>({top:125});p.scrollY=100;
+ p.run('fit()');assert.deepEqual(set,{'--above':'225px'});
 });
 
 // The code panel without a browser: 20px lines in a panel 200px high
@@ -426,7 +444,10 @@ test('the code panel follows the highlight, and leaves reading by hand alone unt
  assert.equal(code.scrollTop,0);
  show({code:'a'});assert.equal(code.scrollTop,0,'nothing highlighted');
  show({code:'a',on:['l40']});assert.equal(code.scrollTop,at,'highlighted again');
- show({code:'a',edit:['l2'],on:['l50']});assert.equal(code.scrollTop,0,'too far apart to fit, so the first shows');
+ const shows=i=>code.scrollTop<=i*20&&code.scrollTop+200>=i*20+20;
+ show({code:'a',edit:['l2'],on:['l50']});assert.ok(shows(50)&&!shows(2),'too far apart to fit, so the running line shows');
+ show({code:'a',edit:['l50'],on:['l2']});assert.ok(shows(2),'the same lines, but now the other one is running');
+ show({code:'a',edit:['l46'],on:['l50']});assert.ok(shows(46)&&shows(50),'near enough for both');
  show({code:'a',on:['l40']});show({code:'b'});assert.equal(code.scrollTop,0,'other code starts at its top');
 });
 test('the code panel jumps without animation when motion is reduced, and follows a change of language',()=>{
