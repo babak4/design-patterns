@@ -69,6 +69,7 @@ For what we're building and why, see [PRD.md](PRD.md). For how the code works, s
 | 1.11 | From the same review: step buttons on every lesson, which move from one highlighted piece of code to the next, or back. The stops come from the lesson's cues and captions. | ✅ |
 | 1.12 | Babak's request: Play stops at the end of a chapter where the step buttons do, 0.6 seconds early, so the last picture is still there. Observer's error mark stays at the end of "What goes wrong". | ✅ |
 | 1.13 | Babak's request: the highlighted lines and the note show beside the animation without scrolling the page. The code panel takes the room left below the header and scrolls its own code, to the running lines first. It's never less than 420px, so a window under about 660px high needs a scroll. Phones show the whole panel, as before. | ✅ |
+| 1.14 | Babak's request: the whole quiz, Skip included, fits in the window on a wide screen. It's tighter there, and the animation gives up height while the quiz is open. This needs a window about 685px high. Shorter ones need a scroll. Phones are as before. | ✅ |
 
 **Design, as built**
 - **Without:** `Sensor` takes each device in its constructor and calls each one by name.

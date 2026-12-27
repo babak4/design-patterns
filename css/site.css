@@ -109,6 +109,16 @@ a.card:hover{transform:translateY(-5px)}
 .solid{background:var(--ink);color:#fff;border-radius:22px;padding:0 20px;font-weight:700}
 .quiet{text-decoration:underline;text-underline-offset:4px;padding:0}
 #ask :focus-visible,#game :focus-visible{outline-color:#2450d8}
+@media(min-width:1000px){
+ #ask{flex:none;padding:12px 16px;font-size:16px;line-height:1.4}
+ #ask h2{font-size:20px;line-height:1.2;margin-bottom:8px}
+ #ask .opts{gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}#ask .opts button{padding:8px 12px}
+ #ask .line{margin-top:6px;gap:6px 16px}
+ /* While the quiz is open, the animation gives up height so the whole quiz ends inside the window. It shrinks only as far
+    as it has to, and its viewBox keeps it centred and in shape. The floor stops it getting too small in a short window. */
+ .play>section:has(>#ask:not([hidden])){display:flex;flex-direction:column;max-height:max(450px,100vh - var(--above,240px) - 12px)}
+ .play>section:has(>#ask:not([hidden]))>#stage{flex:0 1 auto;min-height:210px}
+}
 /* Survive the change requests */
 .challenge{margin-top:48px;scroll-margin-top:16px}.challenge>p{max-width:44em;margin:8px 0 18px}
 #game{background:#fff;color:var(--ink);border-radius:24px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
