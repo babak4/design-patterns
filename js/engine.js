@@ -193,6 +193,7 @@ function choice(box,title,opts,get,pick){
  const sync=()=>[...s.children].forEach((b,i)=>b.setAttribute('aria-pressed',get(i)));
  opts.forEach((o,i)=>{const b=h('button',o);b.onclick=()=>{pick(i);sync()};s.append(b)});
  sync();box.append(g);
+ return g;                                                        // so a sandbox can hide a row that doesn't apply
 }
 // Sandbox buttons that do something each time, rather than choose a setting
 function actions(box,title,opts,pick){

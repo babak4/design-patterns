@@ -114,7 +114,7 @@ test('every "refactored" mark draws something on the core box',()=>{
 // Adds up the line counts a detail quotes, such as "2 rules (3 lines each), a table (4 lines)"
 const quoted=detail=>{
  let s=detail.replace(/\bOne line\b/g,'1 line').replace(/\bits line\b/g,'its 1 line'),n=0;
- const rules=+s.match(/each of the (\d+) rules/)?.[1];
+ const rules=+s.match(/each of the (\d+) (?:rules|jobs)/)?.[1];
  s=s.replace(/(\d+) lines? (?:in )?each/g,(_,k)=>{n+=rules*k;return ''});
  for(const [,k] of s.matchAll(/(\d+)[ -]lines?\b/g))n+=+k;
  return n;
@@ -191,6 +191,131 @@ test('state game: the lines quoted in each detail add up to the lines charged',(
   for(const o of choices(g,j,run)){assert.equal(quoted(o.detail),o.lines,o.detail);seen++}
  });
  assert.ok(seen>100);
+});
+
+test('factory method quiz: stops before the replacement is made, and asks what Mia gets',()=>{
+ const l=LESSONS['factory-method'];assert.ok(l,'add patterns/factory-method.js');const {quiz:q,cues,still,chapters,end,caps}=l;
+ assert.ok(still<q.at,'with reduced motion the lesson opens on this frame, so it mustn’t show the answer');
+ assert.equal(q.at,24.5);assert.deepEqual([...q.options],['A new electric car','A wind-up car','A robot','Nothing, it crashes']);assert.equal(q.answer,1);
+ assert.equal(q.text,'Mia’s electric car breaks, and she sends it back. What will she get?');
+ assert.equal(q.hint,'Which line in replace() makes the toy, and was it edited?');
+ assert.ok(q.right&&q.wrong);
+ const then=cues.filter(([at])=>at<=q.at).pop()[1];
+ assert.ok(!then.on?.length,'nothing is running when it stops');
+ assert.deepEqual([...then.show],['robot','eo','es'],'the edits for change 2 are on show');
+ assert.ok(cues.find(([at])=>at>q.at)[1].on.includes('a-r'),'replace() runs straight after');
+ assert.ok(caps.filter(([at])=>at<=q.at&&at>=12).every(([,c])=>!/wind-up|replace\(\)|missed|forg[eo]t/i.test(c)),'no caption gives the answer away');
+ assert.ok(!cues.filter(([at])=>at<=q.at).some(([,c])=>/replace|miss/i.test(c.touch||'')),'nor does a note under the code');
+ const below=[...l.compare.flat(),l.use,l.skip,l.watch,...Object.values(l.note),l.next.title,l.next.text].join(' ');
+ assert.doesNotMatch(below,/wind-up/i,'nor does the text below the animation');
+ assert.deepEqual([...chapters.map(c=>c[0]),end],[0,12,32,45,62,62]);
+});
+test('factory method: each change stays marked, with its note, for at least 2 seconds',()=>{
+ const l=LESSONS['factory-method'];assert.ok(l,'add patterns/factory-method.js');const {cues,caps}=l;
+ const live=cues.filter(([at],i)=>cues[i+1]?.[0]!==at),marks=[];
+ live.forEach(([at,c],i)=>{
+  if(!c.edit)return;
+  const key=c.edit+c.touch,last=marks.at(-1),end=live[i+1][0],ran=!!c.on?.length;
+  if(last?.key==key&&last.end==at)Object.assign(last,{end,ran:last.ran||ran});else marks.push({key,from:at,end,ran,touch:c.touch});
+ });
+ assert.equal(marks.length,4);
+ for(const m of marks){
+  assert.ok(m.end-m.from>1.999,`marked from ${m.from} only until ${m.end}`);assert.ok(m.touch);assert.ok(m.ran);
+  assert.ok(caps.some(([at,c])=>c.startsWith('Change')&&at<=m.from&&m.from-at<2),`no caption announces the change at ${m.from}`);
+ }
+});
+test('factory method: the code lines are short enough for the panel',()=>{
+ const l=LESSONS['factory-method'];assert.ok(l,'add patterns/factory-method.js');
+ for(const v of ['bad','good'])for(const [lang,src] of Object.entries(l.code[v]))for(const line of src.split('\n')){
+  const text=line.split('§')[0].trimEnd();assert.ok(text.length<=48,`${v} ${lang}: ${text}`);
+ }
+});
+
+test('factory method game, job 1: the growing toy factory',()=>{
+ const g=GAMES['factory-method'];assert.ok(g,'add games/factory-method.js');const [a]=g.jobs;
+ assert.equal(a.slack,14);assert.equal(g.core,'Factory');
+ assert.deepEqual([...a.requests.map(q=>q.day)],['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday','Next Monday']);
+ assert.ok(a.requests.every(q=>q.text.startsWith('“')&&q.text.endsWith('”')&&q.hint));
+ assert.deepEqual([...g.nodes(a.start)],['Car','Robot']);
+ assert.deepEqual([...each(g,a,false)],[12,12,10,16,16,4,20,16]);
+ assert.deepEqual([...each(g,a,true)],[7,4,8,16,5,4,8,4]);
+ assert.equal(effort(patchAll(g,a)),106);assert.equal(effort(refactorFirst(g,a)),80);assert.equal(effort(best(g,a)),80);assert.equal(target(g,a),94);
+ assert.equal(patchAll(g,a).patches,8);
+ // the split between lines and re-tests, which the ending quotes
+ assert.deepEqual([refactorFirst(g,a).lines,refactorFirst(g,a).tests],[42,38]);
+ assert.deepEqual([patchAll(g,a).lines,patchAll(g,a).tests],[30,76]);
+ assert.deepEqual([1,2,3].map(k=>[effort(refactorAt(g,a,k)),passed(g,a,refactorAt(g,a,k))]),[[80,true],[92,true],[100,false]]);
+ // the refactor costs more the longer it is left: lines, then a re-test of every toy in every job
+ let r=newRun(a);const cost=[];
+ for(const q of a.requests){
+  const o=choices(g,a,r).find(o=>o.refactor);cost.push([o.lines,o.tests]);
+  r=play(r,choices(g,a,r).filter(o=>!o.refactor&&!o.broke)[0]);
+ }
+ assert.deepEqual(cost,[[18,6],[22,9],[22,9],[24,12],[24,12],[24,12],[24,12],[28,16]]);
+ assert.deepEqual([...g.nodes(r.s)],['E-car','Robot 2','Train']);
+ for(const n of [/shared makeToy\(kind\)/,/\b104\b/,/22 against 42/,/82 against 38/])assert.match(a.moral,n);
+});
+test('factory method game, job 2: the kite stall',()=>{
+ const g=GAMES['factory-method'];assert.ok(g,'add games/factory-method.js');const [,b]=g.jobs;
+ assert.equal(b.slack,4);assert.equal(b.core,'Stall');
+ assert.deepEqual([...g.nodes(b.start)],['Kite']);
+ assert.deepEqual([...each(g,b,false)],[2,0,2]);assert.deepEqual([...each(g,b,true)],[2,0,2]);
+ const o=choices(g,b,newRun(b)).find(o=>o.refactor);assert.deepEqual([o.lines,o.tests],[6,1]);
+ assert.equal(effort(patchAll(g,b)),4);assert.equal(effort(refactorFirst(g,b)),11);assert.equal(target(g,b),8);
+ assert.match(b.moral,/plain new is right/);
+});
+test('factory method game: every trap counts as broken',()=>{
+ const g=GAMES['factory-method'];assert.ok(g,'add games/factory-method.js');const traps=new Set();
+ for(const [n,j] of g.jobs.entries())walk(g,j,run=>{
+  if(run.i>=j.requests.length)return;
+  for(const o of choices(g,j,run).filter(o=>o.broke)){
+   const after=play(run,o);assert.equal(after.broke,run.broke+1);assert.ok(!passed(g,j,after));
+   traps.add(`job ${n+1}, request ${run.i+1}, ${run.s.tidy?'Factory Method':'patching'}: ${effort(after)-effort(run)}`);
+  }
+ });
+ assert.deepEqual([...traps].sort(),['job 1, request 1, Factory Method: 7','job 1, request 2, patching: 12']);
+});
+test('factory method game: the lines quoted in each detail add up to the lines charged',()=>{
+ const g=GAMES['factory-method'];assert.ok(g,'add games/factory-method.js');let seen=0;
+ for(const j of g.jobs)walk(g,j,run=>{
+  if(run.i>=j.requests.length)return;
+  for(const o of choices(g,j,run)){assert.equal(quoted(o.detail),o.lines,o.detail);seen++}
+ });
+ assert.ok(seen>100);
+});
+
+// The Factory Method sandbox without a browser. Groups, in order: version, toy, the three switches, the one switch.
+const workshop=()=>{
+ const p=page('patterns/factory-method.js'),groups=[];
+ p.groups=groups;p.matchMedia=()=>({matches:false});
+ p.run("choice=(box,title,o,get,pick)=>{groups.push({pick,get})};actions=(box,title,o,pick)=>{this.job=pick};cur=LESSONS['factory-method'];cur.lab.init()");
+ const lab=p.run('cur.lab');
+ const [version,toy,three,one]=groups;
+ return{p,lab,version:version.pick,toy:toy.pick,three:three.pick,one:one.pick,job:j=>p.job(j),red:()=>lab.frame(5).bad>0};
+};
+test('factory method sandbox: there is always something to say, and every highlight is on screen',()=>{
+ const w=workshop();let seed=11;const random=n=>(seed=seed*16807%2147483647)%n;
+ for(let i=0;i<300;i++){
+  const k=random(9);
+  if(k<3)w.job(k);else if(k==3)w.version(random(2));else if(k==4)w.toy(random(2));else if(k==5)w.one(0);else w.three(k-6);
+  assert.ok(w.lab.say());assert.doesNotMatch(w.lab.say(),/undefined|null|NaN/);
+  assert.deepEqual([...missing(w.p,w.lab.cue())],[]);
+ }
+});
+test('factory method sandbox: red only when a job hands out the old car after cars went electric elsewhere',()=>{
+ for(const e of [0,1,2,3,4,5,6,7])for(const j of [0,1,2])for(const toy of [0,1]){
+  const w=workshop();w.toy(toy);[0,1,2].forEach(i=>{if(e>>i&1)w.three(i)});w.job(j);
+  const wrong=!toy&&e>0&&!(e>>j&1),at=`switches ${e}, job ${j}, toy ${toy}`;
+  assert.equal(w.red(),wrong,at);assert.equal(/^Wrong car/.test(w.lab.say()),wrong,at);
+ }
+ for(const on of [0,1])for(const j of [0,1,2])for(const toy of [0,1]){
+  const w=workshop();w.version(1);w.toy(toy);if(on)w.one(0);w.job(j);assert.ok(!w.red());
+ }
+});
+
+test('the next step is shown with the tips only for a lesson that has one',()=>{
+ assert.ok(LESSONS['factory-method'].next?.title.includes('Abstract Factory'));
+ for(const id of ['observer','strategy','state'])assert.equal(LESSONS[id].next,undefined,id);
 });
 
 // The names a cue highlights that no line on screen carries, in any language
@@ -291,7 +416,7 @@ test('the sandbox caption is written only when it changes',()=>{
 // The player for one lesson without a browser, with nothing painted
 const player=id=>{
  const p=page('js/progress.js',`patterns/${id}.js`);
- p.run(`GAMES={};paint=()=>{};cur=Object.assign({},LESSONS.${id},{lab:{init(){},frame(){},cue(){},say(){}}});cur.build(document.createElementNS(null,'svg'),false);steps=stepsOf(cur);go(0,false)`);
+ p.run(`GAMES={};paint=()=>{};cur=Object.assign({},LESSONS['${id}'],{lab:{init(){},frame(){},cue(){},say(){}}});cur.build(document.createElementNS(null,'svg'),false);steps=stepsOf(cur);go(0,false)`);
  const at=()=>p.run('t');
  return{p,at,steps:[...p.run('steps')],lesson:p.run('cur'),step:d=>{p.run(`step(${d})`);return at()},
   seek:x=>p.run(`seekTo(${x})`),asking:()=>p.run('asking'),lab:()=>p.run('inLab'),playing:()=>p.run('playing'),

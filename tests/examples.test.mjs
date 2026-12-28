@@ -40,6 +40,21 @@ test('state: the animation and sandbox follow the code, whatever is pressed',()=
  }
 });
 
+test('factory method: the animation and sandbox follow the code, whatever is switched',()=>{
+ const lesson=site.LESSONS['factory-method'];assert.ok(lesson,'add patterns/factory-method.js');
+ const stand="class Car{kind='wind'}class ElectricCar{kind='electric'}class Robot{kind='robot'}";
+ const made=(version,show,expr)=>vm.runInNewContext(stand+pick(lesson.code[version].js,show).split(/^const (?:factory|cars) =/m)[0]+';'+expr);
+ const jobs=['order(K)','replace("Mia",K)','sample(K)'];
+ for(let e=0;e<8;e++)for(const kind of ['car','robot'])for(const j of [0,1,2]){
+  const flags=['eo','er','es'].filter((_,i)=>e>>i&1),m=lesson.model(false,Object.fromEntries(flags.map(f=>[f,1])));
+  assert.equal(m.make(j,kind),made('bad',['robot',...flags],'new Factory().'+jobs[j].replace('K',`"${kind}"`)).kind,`bad ${flags} ${kind} ${j}`);
+ }
+ for(const electric of [0,1])for(const kind of ['car','robot'])for(const j of [0,1,2]){
+  const m=lesson.model(true,{electric}),call=['order()','replace("Mia")','sample()'][j];
+  assert.equal(m.make(j,kind),made('good',['robot',...electric?['electric']:[]],`new ${kind=='car'?'Car':'Robot'}Factory().${call}`).kind,`good ${electric} ${kind} ${j}`);
+ }
+});
+
 for(const [id,lesson] of Object.entries(site.LESSONS)){
  const c=cases[id];
  test(`${id} has test cases`,()=>assert.ok(c,`add ${id} to tests/cases.mjs`));

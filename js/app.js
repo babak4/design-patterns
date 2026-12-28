@@ -37,6 +37,8 @@ $('app').innerHTML=`
 function tips(){
  const T=$('tips');T.replaceChildren();
  for(const [a,b] of [['Reach for it when',cur.use],['Leave it out when',cur.skip],['Watch out for',cur.watch],[`In ${LANGS.find(l=>l.id==lang).name}`,cur.note[lang]]]){const d=h('div');d.append(h('h3',a),h('p',b));T.append(d)}
+ // a lesson can point to a next step, which gets a row of its own
+ if(cur.next){const d=h('div',null,'next');d.append(h('h3',cur.next.title),h('p',cur.next.text));T.append(d)}
 }
 let kind='All';
 function home(){

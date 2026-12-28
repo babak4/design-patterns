@@ -48,6 +48,35 @@ display,chart,fan,alarm=map(Device,'dcfa')`},
    {version:'bad',show:['bike','free','r1'],expect:'0'},   // the bug the lesson is about
    {version:'good',show:['r0'],expect:'4'},{version:'good',show:['r1'],expect:'12'},{version:'good',show:['bike','r3'],expect:'5'},
    {version:'good',show:['bike','free','r0'],expect:'0'},{version:'good',show:['bike','free','r1'],expect:'12'}]},
+ // Each toy that comes out: its kind, then what the job did to it
+ 'factory-method':{
+  setup:{
+   js:`const log=[];
+const say=t=>(t.colour=='gold'?'gold ':'')+t.name+(t.boxed?' boxed':'')+(t.owner?' for '+t.owner:'');
+class Car{name='wind-up car'} class ElectricCar{name='electric car'} class Robot{name='robot'}`,
+   ts:`export {};const log:string[]=[];
+class Toy{name='';boxed=false;owner='';colour=''}
+class Car extends Toy{name='wind-up car'} class ElectricCar extends Toy{name='electric car'} class Robot extends Toy{name='robot'}
+const say=(t:Toy)=>(t.colour=='gold'?'gold ':'')+t.name+(t.boxed?' boxed':'')+(t.owner?' for '+t.owner:'');`,
+   py:`log=[]
+class Toy: boxed=False; owner=''; colour=''
+class Car(Toy): name='wind-up car'
+class ElectricCar(Toy): name='electric car'
+class Robot(Toy): name='robot'
+def say(t): return ('gold ' if t.colour=='gold' else '')+t.name+(' boxed' if t.boxed else '')+(' for '+t.owner if t.owner else '')`},
+  wrap:{
+   js:s=>s.replace(/^((?:factory|cars|robots)\.\w+\(.*\));.*$/gm,'log.push(say($1));')+"\nconsole.log(log.join(', '));",
+   ts:s=>s.replace(/^((?:factory|cars|robots)\.\w+\(.*\));.*$/gm,'log.push(say($1));')+"\nconsole.log(log.join(', '));",
+   py:s=>s.replace(/^((?:factory|cars|robots)\.\w+\(.*\))$/gm,'log.append(say($1))')+"\nprint(', '.join(log))"},
+  runs:[
+   {version:'bad',show:[],expect:'wind-up car boxed, wind-up car for Mia, gold wind-up car'},
+   {version:'bad',show:['robot'],expect:'wind-up car boxed, wind-up car for Mia, gold wind-up car, robot boxed, robot for Mia, gold robot'},
+   // the bug the lesson is about: replace() was missed, so Mia gets the old car, with no error
+   {version:'bad',show:['robot','eo','es'],expect:'electric car boxed, wind-up car for Mia, gold electric car, robot boxed, robot for Mia, gold robot'},
+   {version:'bad',show:['robot','eo','er','es'],expect:'electric car boxed, electric car for Mia, gold electric car, robot boxed, robot for Mia, gold robot'},
+   {version:'good',show:[],expect:'wind-up car boxed, wind-up car for Mia, gold wind-up car'},
+   {version:'good',show:['robot'],expect:'wind-up car boxed, wind-up car for Mia, gold wind-up car, robot boxed, robot for Mia, gold robot'},
+   {version:'good',show:['robot','electric'],expect:'electric car boxed, electric car for Mia, gold electric car, robot boxed, robot for Mia, gold robot'}]},
  // What the green man shows after each call
  state:{
   setup:{js:'const log=[];',ts:'export {};const log:string[]=[];',py:'log=[]'},
