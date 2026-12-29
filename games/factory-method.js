@@ -14,9 +14,16 @@
 //  it removes aren't counted, because they move into the factories. Everything is tested again (P x K).
 // Re-tests: an edit inside a job means testing that job with every toy. An edit inside a factory means testing
 // that toy in every job.
-// The moral also quotes a route the game doesn't offer, one shared makeToy(kind) function, counted the same way:
-//  moving to it costs P + K + 2 lines (13 with the tests) and after that a new kind is 1 line but every toy in every
-//  job is tested again. That route costs 104: 22 lines and 82 re-tests, against 42 and 38 for Factory Method.
+// The moral also quotes two routes the game doesn't offer, both with one shared makeToy(kind) function that every
+// job calls, moved to at the start and counted the same way. In both, gift(), the safety check and the paint cost
+// what they do with Factory Method, and the checks the move removes aren't counted.
+//  A chain of ifs inside makeToy(): moving costs P lines in the jobs and K + 2 for the function, and P x K
+//   re-tests (13 in all). A new kind, a change of class or a kind removed is 1 line, and every toy in every job
+//   is tested again. In all 104: 22 lines and 82 re-tests.
+//  A lookup table, const TOYS = { car: Car, robot: Robot }: moving costs P lines in the jobs, K + 2 for the
+//   table and 1 for makeToy(), and P x K re-tests (14 in all). A new kind or a change of class is 1 line and that
+//   toy tested in every job (P). Removing a kind is 1 line and no re-tests. In all 61: 23 lines and 38 re-tests.
+//  Factory Method costs 80: 42 lines and 38 re-tests.
 // The kite stall: one toy, made in one place. Its refactor is the line in sell() (1), makeToy() (1),
 //  a KiteStall class (3) and 1 line where the stall is set up: 6 lines and 1 re-test.
 {
@@ -86,7 +93,7 @@ addGame('factory-method',{
      result:'Nothing else knew about ducks, so there’s nothing to test.'}
    :everyJob(s,'Take the duck check out of every job',`1 line in each of the ${jobs(s)} jobs.`,{toys},'It works, but you’ve opened every job again, so the other toys need testing.')]}},
   ],
-  moral:'The game doesn’t offer the simplest fix: one shared makeToy(kind) function that every job calls. Counted the same way, moving to it at the start would cost 104 here, against 80 for Factory Method. It takes far fewer lines, 22 against 42, but many more re-tests, 82 against 38, because every toy and job goes through that one function. With few changes or cheap testing, the function is the better choice.'},
+  moral:'Here Factory Method beats patching, but the game leaves out something simpler: one shared makeToy(kind) function that every job calls. Started at the beginning, it would cost 104 as a chain of ifs, or 61 if it looks the class up in a table. Factory Method costs 80. So the lookup table is cheapest here, because these toys differ only in which class they make. Factory Method earns its extra code when each kind needs its own steps to make it, or when other people’s code must add new kinds.'},
  {name:'Job 2: the kite stall',core:'Stall',brief:'A stall that sells one kind of kite, made in one place.',slack:4,
   start:{toys:['Kite'],jobs:['sell'],stall:true,tidy:false},
   requests:[

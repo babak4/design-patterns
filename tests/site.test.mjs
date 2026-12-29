@@ -253,7 +253,38 @@ test('factory method game, job 1: the growing toy factory',()=>{
  }
  assert.deepEqual(cost,[[18,6],[22,9],[22,9],[24,12],[24,12],[24,12],[24,12],[28,16]]);
  assert.deepEqual([...g.nodes(r.s)],['E-car','Robot 2','Train']);
- for(const n of [/shared makeToy\(kind\)/,/\b104\b/,/22 against 42/,/82 against 38/])assert.match(a.moral,n);
+ });
+// The two routes the game doesn't offer, one shared makeToy(kind) function moved to at the start, costed by the
+// game's own rules. The requests are followed along the Factory Method route, which shows what each one changes.
+const shared=(g,job,table)=>{
+ let run=newRun(job);const P=job.start.jobs.length,K=job.start.toys.length;
+ run=play(run,choices(g,job,run).find(o=>o.refactor));
+ // a line in each job, then the function: a chain of ifs (K + 2), or a table (K + 2) and a 1-line makeToy()
+ let lines=P+K+2+(table?1:0),tests=P*K;
+ for(const q of job.requests){
+  const before=run.s,o=choices(g,job,run).find(o=>!o.refactor&&!o.broke),after=(run=play(run,o)).s;
+  if(String(after.toys)==String(before.toys)){lines+=o.lines;tests+=o.tests;continue}   // inside the jobs
+  lines++;                                                                             // a toy: one line
+  // in a table only that toy is tested, in every job. In a chain of ifs every toy goes through the edit.
+  tests+=table?(after.toys.length<before.toys.length?0:after.jobs.length):after.jobs.length*after.toys.length;
+ }
+ return{lines,tests};
+};
+test('factory method game, job 1: the ending gives all three totals and says the lookup table is cheapest',()=>{
+ const g=GAMES['factory-method'],[a]=g.jobs;
+ const chain=shared(g,a,false),table=shared(g,a,true),pattern=refactorFirst(g,a);
+ assert.deepEqual([chain.lines,chain.tests],[22,82]);
+ assert.deepEqual([table.lines,table.tests],[23,38]);
+ assert.deepEqual([effort(chain),effort(pattern),effort(table)],[104,80,61]);
+ assert.match(a.moral,new RegExp(`\\b${effort(chain)} as a chain of ifs`));
+ assert.match(a.moral,new RegExp(`\\b${effort(table)} if it looks the class up in a table`));
+ assert.match(a.moral,new RegExp(`Factory Method costs ${effort(pattern)}\\b`));
+ assert.match(a.moral,/lookup table is cheapest here/);
+ assert.match(a.moral,/own steps/);assert.match(a.moral,/other people’s code must add new kinds/);
+ // nothing in the lesson may recommend the pattern for what the table does as well
+ const l=LESSONS['factory-method'];
+ assert.match(l.use,/own steps/);assert.match(l.use,/other people’s code/);
+ assert.match(l.caps.find(c=>c[0]==39)[1],/own steps/);
 });
 test('factory method game, job 2: the kite stall',()=>{
  const g=GAMES['factory-method'];assert.ok(g,'add games/factory-method.js');const [,b]=g.jobs;
@@ -311,6 +342,71 @@ test('factory method sandbox: red only when a job hands out the old car after ca
  for(const on of [0,1])for(const j of [0,1,2])for(const toy of [0,1]){
   const w=workshop();w.version(1);w.toy(toy);if(on)w.one(0);w.job(j);assert.ok(!w.red());
  }
+});
+
+// The picture without a browser: every node under another, and the groups that hold a given word
+const all=e=>[e,...e.children.flatMap(all)];
+// placed groups holding the word, leaving out the one that holds the whole picture
+const groups=(svg,word)=>all(svg.children[0]).slice(1).filter(e=>e.attrs.transform!=null&&all(e).some(c=>word.test(c.textContent)));
+const at=e=>e.attrs.transform.match(/translate\(([-\d.]+) ([-\d.]+)\)/).slice(1).map(Number);
+const shown=e=>e.attrs.opacity!='0';
+
+test('factory method sandbox: the wrong car badge sits on the bench of the job that made it',()=>{
+ for(const narrow of [false,true])for(const job of [0,1,2])for(const before of [null,(job+1)%3]){
+  const w=workshop(),lesson=w.p.run("LESSONS['factory-method']"),svg=w.p.document.createElementNS(null,'svg');
+  lesson.build(svg,narrow);
+  w.three((job+1)%3);                                                     // cars go electric in another job
+  if(before!=null)w.job(before);
+  w.job(job);assert.ok(w.red());lesson.draw(w.lab.frame(5));
+  const badges=groups(svg,/wrong/).filter(shown),where=`${narrow?'narrow':'wide'}, job ${job}, after ${before}`;
+  assert.equal(badges.length,1,where);
+  const [x,y]=at(badges[0]);
+  // benches: side by side when wide, one above the other when narrow
+  const bench=narrow?Math.floor((y-10)/134):Math.floor((x-18)/314);
+  assert.equal(bench,job,`${where}: badge at ${x} ${y}`);
+ }
+});
+test('factory method sandbox: choosing a toy clears the red page and the badge, as the other settings do',()=>{
+ for(const toy of [0,1]){
+  const w=workshop(),lesson=w.p.run("LESSONS['factory-method']"),svg=w.p.document.createElementNS(null,'svg');
+  lesson.build(svg,false);
+  w.three(1);w.job(0);assert.ok(w.red());
+  w.toy(toy);lesson.draw(w.lab.frame(5));
+  assert.ok(!w.red());assert.equal(groups(svg,/wrong/).filter(shown).length,0);assert.doesNotMatch(w.lab.say(),/^Wrong car/);
+  assert.equal(w.lab.cue().on.length,0);
+ }
+});
+test('factory method: "Same changes again" runs all three jobs for robots, each with its own highlight',()=>{
+ const {cues,caps}=LESSONS['factory-method'];
+ const ran=cues.filter(([at])=>at>=45&&at<51).flatMap(([,c])=>c.on||[]);
+ for(const tag of ['a-o-bot','a-r-bot','a-s-bot'])assert.ok(ran.includes(tag),`${tag} never runs before change 2`);
+ assert.ok(caps.some(([at])=>at==51),'change 2 still has its caption');
+});
+test('factory method: the two factories never touch, resting, plugged in or swapping places',()=>{
+ for(const narrow of [false,true]){
+  const p=page('patterns/factory-method.js'),lesson=p.run("LESSONS['factory-method']"),svg=p.document.createElementNS(null,'svg');
+  lesson.build(svg,narrow);lesson.draw(lesson.frame(50));              // placed, so they can be found
+  const plug=word=>groups(svg,word).filter(e=>e.children.some(c=>word.test(c.textContent)))[0];
+  const car=plug(/^CarFactory$/),bot=plug(/^RobotFactory$/);assert.ok(car&&bot);
+  // a factory's box with its two prongs on top, and the outline round it
+  const box=e=>{const [x,y]=at(e),r=e.children.filter(c=>c.tag=='rect').at(-1),w=+r.attrs.width/2+2,h=+r.attrs.height/2;
+   return{l:x-w,r:x+w,t:y-h-14,b:y+h+2}};
+  const size=+svg.attrs.viewBox.split(' ')[2],height=+svg.attrs.viewBox.split(' ')[3];
+  for(let t=45.6;t<62;t+=.02){
+   lesson.draw(lesson.frame(t));if(!shown(bot))continue;
+   const a=box(car),b=box(bot),gap=Math.max(b.l-a.r,a.l-b.r,b.t-a.b,a.t-b.b),where=`${narrow?'narrow':'wide'} at ${t.toFixed(2)}`;
+   assert.ok(gap>=8,`${where}: gap ${gap.toFixed(1)}`);
+   for(const q of [a,b])assert.ok(q.l>=0&&q.r<=size&&q.b<=height,`${where}: cut off`);
+  }
+ }
+});
+test('factory method: the notes say what passing the class in needs, and the lesson doesn’t claim too much',()=>{
+ const l=LESSONS['factory-method'];
+ assert.match(l.note.js,/constructor/);assert.match(l.note.js,/new this\.Toy\(\)/);
+ assert.match(l.note.py,/__init__/);
+ assert.match(l.watch,/choose which factory/);
+ const said=[...l.caps.map(c=>c[1]),...l.compare.flat(),...l.cues.map(([,c])=>c.touch||'')].join(' ');
+ assert.doesNotMatch(said,/nothing else is edited|no existing code is edited/i,'something still has to choose the factory');
 });
 
 test('the next step is shown with the tips only for a lesson that has one',()=>{

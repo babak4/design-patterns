@@ -20,7 +20,7 @@ const RUNS=[
  {at:12.6,flags:{robot:1},change:{edit:['+robot'],touch:'A kind setting and a robot check, in all three jobs'},calls:[[14.6,0,'robot'],[16.4,1,'robot'],[18.2,2,'robot']]},
  {at:20.8,flags:{robot:1,eo:1,es:1},change:{edit:['+eo','+es'],touch:'New car in order() and in sample()'},calls:[[22,0],[23.1,2],[25.2,1]],broke:23.9},
  {at:32,good:true,flags:{},calls:[[34,0],[36.4,1],[38.8,2]]},
- {at:45.6,good:true,flags:{robot:1},change:{edit:['+robot'],touch:'1 new class. No existing code is edited.'},calls:[[47,0,'robot'],[49,1,'robot']]},
+ {at:45.6,good:true,flags:{robot:1},change:{edit:['+robot'],touch:'1 new class. No existing job is edited.'},calls:[[47,0,'robot'],[48.4,1,'robot'],[49.8,2,'robot']]},
  {at:51.6,good:true,flags:{robot:1,electric:1},change:{edit:['+electric'],touch:'1 line changed, in CarFactory'},calls:[[53.4,0],[55.4,1],[57.8,2]]},
 ];
 // What happens in each run: calls, and Mia's broken toy arriving
@@ -63,10 +63,9 @@ function toyArt(parent){
  const fill=(e,colour)=>{paint.push([e,colour]);return e};
  const wheels=to=>[-26,28].forEach(cx=>{el('circle',{cx,cy:16,r:12,fill:'#fff',...line},to);el('circle',{cx,cy:16,r:3,fill:INK},to)});
  const wind=el('g',{},g);
- el('path',{d:'M32 -12V-34',...line,'stroke-width':8},wind);
- // the key: two wings, each with a hole
- el('path',{d:'M32 -36C24 -62 2 -60 4 -44C6 -28 24 -30 32 -36C40 -30 58 -28 60 -44C62 -60 40 -62 32 -36Z',fill:'#fff',...line},wind);
- for(const cx of [17,47])el('ellipse',{cx,cy:-44,rx:5,ry:6,fill:INK},wind);
+ el('path',{d:'M32 -10V-34',...line,'stroke-width':9},wind);
+ // the key: one solid metal wing, like a wing nut, with no holes that could pass for eyes
+ el('path',{d:'M26 -30L6 -34Q2 -35 3 -39L8 -54Q9 -58 13 -57L32 -46L51 -57Q55 -58 56 -54L61 -39Q62 -35 58 -34L38 -30Z',fill:'#c4c2d1',...line},wind);
  fill(el('path',{d:'M-52 14V-10H-30L-22 -34H6L14 -10H46Q52 -10 52 -4V14Z',...line},wind),'#ff9f7a');
  el('path',{d:'M-18 -28H2V-14H-22Z',fill:'#fff',...line,'stroke-width':3},wind);wheels(wind);
  const electric=el('g',{},g);
@@ -103,8 +102,8 @@ caps:[[0,'A toy factory has three jobs: orders, replacements and samples. With o
  [26.4,'She sent back an electric car and got a wind-up one. No error, just the wrong toy: replace() still made the old car.'],
  [29.2,'One shared makeToy(kind) function would fix this bug too, and is often enough.'],
  [32,'With Factory Method, the jobs are written once, in Factory. Each asks makeToy() for a toy, and a subclass says which.'],
- [39,'What that adds: the jobs are shared, and a new kind of toy can be added without editing any of them.'],
- [45,'Change 1: robots are a new RobotFactory, three lines long. Nothing else is edited.'],
+ [39,'What that adds: each kind can have its own steps for making it, and a new kind is added without editing a job.'],
+ [45,'Change 1: robots are a new RobotFactory, three lines long. No existing job is edited.'],
  [51,'Change 2: cars go electric. That’s one line, in CarFactory.'],
  [55.6,'All three jobs ask CarFactory, so they’re all right at once. Mia gets an electric car back.']],
 quiz:{at:24.5,text:'Mia’s electric car breaks, and she sends it back. What will she get?',
@@ -113,15 +112,15 @@ quiz:{at:24.5,text:'Mia’s electric car breaks, and she sends it back. What wil
  right:'Yes. Only order() and sample() were changed. replace() still makes the old car, and nothing warns you.',
  wrong:'Not quite. Look at the line in replace() that makes the toy.'},
 cues:CUES,
-compare:[['Add robots','Give every job a kind setting and a check.','Write a 3-line RobotFactory. No existing code is edited.'],
+compare:[['Add robots','Give every job a kind setting and a check.','Write a 3-line RobotFactory. No existing job is edited.'],
  ['Make cars electric','Edit every job that makes a car, and hope none is missed.','Change one line in CarFactory, and all three jobs follow.'],
  ['Add another kind of toy','Add one more check to every job.','Add one more factory. The jobs stay as they are.']],
-use:'Several jobs share the work around making something, and you expect new kinds of it that shouldn’t mean editing those jobs.',
+use:'Several jobs share the work around making something, and each kind needs its own steps to make it, or other people’s code must add new kinds.',
 skip:'There’s one kind of thing, or one place that makes it. If the only trouble is that new is repeated, one shared makeToy(kind) function also fixes it, and is often all you need.',
-watch:'Every new kind of toy needs its own factory class. And nothing stops someone writing new Car() somewhere else.',
-note:{js:'You can often just pass the class in, as in new Factory(ElectricCar), and have each job write new this.Toy(). No subclasses needed.',
+watch:'Every new kind of toy needs its own factory class, and some code still has to choose which factory to use. And nothing stops someone writing new Car() somewhere else.',
+note:{js:'You can often just pass the class in, as in new Factory(ElectricCar). A constructor keeps it as this.Toy, and each job writes new this.Toy(). No subclasses needed.',
  ts:'Marking Factory and makeToy() as abstract makes the compiler insist that every factory says what it makes.',
- py:'makeToy() is written make_toy() here. Classes are values, so you can often just pass one in, as in Factory(ElectricCar).'},
+ py:'makeToy() is written make_toy() here. Classes are values, so you can often just pass one in, as in Factory(ElectricCar). __init__ keeps it as self.toy_class, and each job calls self.toy_class().'},
 next:{title:'Next step: Abstract Factory',
  text:'Some things come in families that must match, such as an electric car and its charger. An Abstract Factory is one object with a method for each member, such as makeToy() and makeCharger(). There is one factory for each family, so asking the same one for both gives a pair that fits. It’s more code again, so wait until you have things that must match.'},
 code:{bad:{js:`
@@ -350,12 +349,12 @@ robots.sample() §+robot a-s-bot`}},
 
 build(s,narrow){
  // bench: the middle of each job's bench, where its new toy stands. from: where its toy is made, without the pattern
- L=narrow?{w:480,h:590,narrow,pw:272,ph:126,bench:[0,1,2].map(i=>[336,72+i*134]),pill:[0,1,2].map(i=>[100,50+i*134]),title:[0,1,2].map(i=>[100,22+i*134]),
-   card:[0,1,2].map(i=>[100,104+i*134]),cw:180,ch:60,toy:.72,out:[66,0],in:[-74,0],one:.82,label:59,tag:[12,36,.7],drop:60,
-   shared:[240,434],sw:240,plug:[240,500],rest:[[100,556],[380,556]],fw:190}
+ L=narrow?{w:480,h:590,narrow,pw:272,ph:128,bench:[0,1,2].map(i=>[336,72+i*134]),pill:[0,1,2].map(i=>[100,50+i*134]),title:[0,1,2].map(i=>[100,22+i*134]),
+   card:[0,1,2].map(i=>[100,104+i*134]),cw:180,ch:60,toy:.72,out:[66,0],in:[-74,0],one:.82,label:62,tag:[12,34,.65],drop:60,
+   shared:[240,434],sw:240,plug:[240,500],rest:[[80,556],[400,556]],fw:146}
   :{w:960,h:530,narrow,pw:296,ph:208,bench:[166,480,794].map(x=>[x,200]),pill:[166,480,794].map(x=>[x,68]),title:[166,480,794].map(x=>[x,30]),
-   card:[166,480,794].map(x=>[x,392]),cw:260,ch:84,toy:1,out:[66,0],in:[-78,0],one:1.2,label:78,tag:[10,47,1],drop:34,
-   shared:[480,366],sw:300,plug:[480,438],rest:[[212,488],[748,488]],fw:264};
+   card:[166,480,794].map(x=>[x,392]),cw:260,ch:84,toy:1,out:[66,0],in:[-78,0],one:1.2,label:86,tag:[10,47,1],drop:34,
+   shared:[480,366],sw:300,plug:[480,438],rest:[[192,488],[768,488]],fw:264};
  set(s,{viewBox:`0 0 ${L.w} ${L.h}`});N={jobs:[],toys:[]};
  s=N.all=el('g',{},s);                                             // everything, so it can be moved as one
  const mid={'text-anchor':'middle'},small=narrow?17:19;
@@ -409,12 +408,14 @@ build(s,narrow){
  N.old={art:toyArt(s),label:label(1,L.in[0])};
  // Mia's name tag, and the sparkle on a gold sample
  N.tag=el('g',{},s);el('path',{d:'M-16 -4L-30 -18',stroke:'#fff','stroke-width':3},N.tag);
- el('path',{d:'M-18 -2L-4 -16H34V14H-4Z',fill:'#fff',stroke:INK,'stroke-width':4,'stroke-linejoin':'round'},N.tag);
- el('circle',{cx:-4,cy:-1,r:3.5,fill:INK},N.tag);text(N.tag,17,6,18,INK,'Mia');
+ el('path',{d:'M-18 -2L-4 -16H44V14H-4Z',fill:'#fff',stroke:INK,'stroke-width':4,'stroke-linejoin':'round'},N.tag);
+ el('circle',{cx:-4,cy:-1,r:3.5,fill:INK},N.tag);text(N.tag,20,6,18,INK,'Mia');
  N.gold=el('g',{},s);for(const [x,y,k] of [[-64,-34,1],[62,-40,.7],[70,8,.5]])
   el('path',{d:'M0 -18L5 -5L18 0L5 5L0 18L-5 5L-18 0L-5 -5Z',fill:'#fff',stroke:INK,'stroke-width':3,transform:`translate(${x} ${y}) scale(${k})`},N.gold);
- N.wrong=el('g',{},s);el('rect',{x:-66,y:-16,width:132,height:32,rx:16,fill:INK,stroke:'#fff','stroke-width':3},N.wrong);
- text(N.wrong,0,6,17,'#fff','✕ wrong car');
+ N.wrong=el('g',{},s);
+ const badge=(w,h,lines)=>{const g=el('g',{},N.wrong);el('rect',{x:-w/2,y:-h/2,width:w,height:h,rx:16,fill:INK,stroke:'#fff','stroke-width':3},g);
+  lines.forEach((words,i)=>text(g,0,6+(i-(lines.length-1)/2)*18,17,'#fff',words));return g};
+ N.badge=[badge(132,32,['✕ wrong car']),badge(76,46,['✕ wrong','car'])];
 },
 draw(S){
  const g=S.good,narrow=L.narrow,fill=(on,edit)=>edit?EDIT:on?HOT:'#fff';
@@ -455,7 +456,11 @@ draw(S){
  const [tx,ty,ts]=L.tag;put(N.tag,rx+L.out[0]+tx,ry+ty,rep?back(p(rep.age,.7,.4))*ts:0);
  const s=S.jobs[2],[gx,gy]=L.bench[2];
  put(N.gold,gx,gy,s?back(p(s.age,.7,.4))*(narrow?.7:1):0);
- put(N.wrong,rx-(narrow?30:50),ry-(narrow?47:72),back(p(S.wrong,0,.4)));
+ // on the bench of the job that made the wrong car. Wide: along the foot of the bench, under its labels.
+ // Narrow: between the two toys on replacements, and beside the toy on the others, clear of the box and awning
+ const job=S.bench??1,[wx,wy]=L.bench[job],beside=narrow&&job!=1;
+ N.badge.forEach((g,i)=>set(g,{opacity:i==(beside?1:0)?1:0}));
+ put(N.wrong,...narrow?beside?[wx+96,wy+4]:[wx-30,wy-47]:[wx+(job==1?L.out[0]:0),wy+112],back(p(S.wrong,0,.4)));
 },
 frame(t){
  const run=RUNS.filter(r=>r.at<=t).at(-1),S=view(run.good,run.flags,run.events,t),good=!!run.good;
@@ -465,7 +470,7 @@ frame(t){
  S.pink=[0,1,2].map(j=>marked&&!good&&(run.flags.eo?!!run.flags['e'+X[j]]:true));
  S.pinkPlug=[marked&&good&&!!run.flags.electric,marked&&good&&!run.flags.electric];
  if(good&&run.flags.robot)S.bot=run.at==45.6?back(p(t,45.6,.6)):1;
- S.wrong=run.at==20.8?t-26:0;
+ S.wrong=run.at==20.8?t-26:0;S.bench=1;
  S.bad=p(t,26,.4)*(1-p(t,32,.4));
  return S;
 },
@@ -490,7 +495,7 @@ lab:(()=>{let m,c,text;
  const act=job=>{
   const x=model(m.good,flags()),toy=x.make(job,m.kind);
   m.events.push({at:c,job,kind:m.kind,toy,ran:x.tags(job,m.kind),...job==1&&{had:x.had(m.kind)}});
-  m.wrong=!m.good&&toy=='wind'&&m.three.some(Boolean)?c:null;
+  m.wrong=!m.good&&toy=='wind'&&m.three.some(Boolean)?c:null;m.bench=job;
   text=words(job,toy);
  };
  return{
@@ -500,7 +505,7 @@ lab:(()=>{let m,c,text;
   let one,three;
   const show=()=>{if(one){one.hidden=!m.good;three.hidden=!!m.good}};
   choice(box,'Version',['Without','With Factory Method'],i=>m.good==i,i=>{m.good=i;show();clear('Make a toy. Then make cars go electric and see what each job hands out.')});
-  choice(box,'Toy',['Car','Robot'],i=>(m.kind=='robot')==i,i=>{m.kind=i?'robot':'car';text=`Now press a job to make a ${m.kind}.`});
+  choice(box,'Toy',['Car','Robot'],i=>(m.kind=='robot')==i,i=>{m.kind=i?'robot':'car';clear(`Now press a job to make a ${m.kind}.`)});
   three=choice(box,'Cars go electric in',CALL,i=>!!m.three[i],i=>{m.three[i]^=1;clear(switched())});
   one=choice(box,'Cars go electric in',['CarFactory'],()=>!!m.one,()=>{m.one^=1;clear(switched())});
   show();
@@ -510,7 +515,7 @@ lab:(()=>{let m,c,text;
   // with motion reduced, show the finished picture for each click instead of moving
   const still=calm(),last=m.events.at(-1),t=still&&last?last.at+5:c,S=view(m.good,flags(),m.events,t);
   S.good=m.good;S.pink=[false,false,false];S.pinkPlug=[false,false];
-  S.wrong=m.wrong==null?0:(still?5:c-m.wrong-.6);
+  S.wrong=m.wrong==null?0:(still?5:c-m.wrong-.6);S.bench=m.bench;
   S.bad=m.wrong==null?0:still?1:p(c,m.wrong+.6,.4);
   return S},
  cue:()=>({code:m.good?'good':'bad',show:Object.keys(flags()),on:m.events.at(-1)?.ran||[]}),
